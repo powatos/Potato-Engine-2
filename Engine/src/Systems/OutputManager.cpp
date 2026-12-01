@@ -393,18 +393,12 @@ void OutputManager::Draw() {
 
 }
 
-void OutputManager::_TickRender(float dt) {
+void OutputManager::Internal_TickRender(float dt) {
     Draw();
 }
 
 void OutputManager::Tick(float dt) {
-    // TODO: update windowSize member when window size changed event is triggered instead of in tick
-    // sdl_win
 
-    // int w, h;
-    // SDL_GetWindowSize(window, &w, &h);
-    //
-    // windowSize = Vector2(static_cast<float>(w),static_cast<float>(h));
 }
 
 void* OutputManager::RequestRenderingContext() const {

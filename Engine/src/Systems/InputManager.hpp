@@ -38,5 +38,5 @@ private:
 protected:
     void HandleInput();
 
-    virtual void _TickInput(float dt) override;
+    virtual void Internal_TickInput(float dt) override;
 };

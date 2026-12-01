@@ -56,7 +56,7 @@ int main()
     UIManager* uim = UIManager::Get();
     
     /// DEBUG
-    DebugInfo* debugInfoWidget = uim->AddUI<DebugInfo>("W_DebugInfo");
+    auto* debugInfoWidget = uim->AddUI<DebugInfo>("W_DebugInfo");
     PotatoEngine::GetInputController()->RegisterInputBinding(InputBinding(
         Keycode::T,
         InputType::Impulse,

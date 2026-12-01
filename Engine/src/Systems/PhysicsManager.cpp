@@ -16,7 +16,7 @@ PhysicsManager::PhysicsManager() {
     LOG(LogType::VITAL, "PhysicsManager constructed");
 }
 
-void PhysicsManager::_TickPhysics(float dt) {
+void PhysicsManager::Internal_TickPhysics(float dt) {
     const ActorPool& actorPool = GameInstance::Get()->GetWorld()->GetAllActors();
     constexpr float TOI_EPSILON = 1e-4f;
 

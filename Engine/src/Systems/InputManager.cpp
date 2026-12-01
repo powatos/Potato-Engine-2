@@ -79,7 +79,7 @@ void InputManager::HandleInput() {
     }
 }
 
-void InputManager::_TickInput(float dt) {
+void InputManager::Internal_TickInput(float dt) {
     HandleInput();
 
     for (const Keycode k : CurrentActiveKeys) {

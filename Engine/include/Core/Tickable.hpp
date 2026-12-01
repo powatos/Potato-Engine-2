@@ -28,13 +28,13 @@ protected:
     Tickable(); // protected constructor lets ONLY derived classes call it
     virtual ~Tickable() = 0; // protected destructor stops compiler from allocating new, pure virtual makes abstract
 
-    virtual void TickPreInput(float dt) {}
-    virtual void _TickInput(float dt) {}
-    virtual void Tick(float dt) {}; //< @brief Tick event called on the Update step
-    virtual void TickPostUpdate(float dt) {}
-    virtual void _TickPhysics(float dt) {}
-    virtual void TickPostPhysics(float dt) {}
-    virtual void _TickRender(float dt) {}
-    virtual void TickPostRender(float dt) {}
+    virtual void TickPreInput(float dt) {} ///< @brief Tick event called prior to the Input step
+    virtual void Internal_TickInput(float dt) {}
+    virtual void Tick(float dt) {}; ///< @brief Tick event called on the Update step
+    virtual void TickPostUpdate(float dt) {} ///< @brief Tick event called after the Update step
+    virtual void Internal_TickPhysics(float dt) {}
+    virtual void TickPostPhysics(float dt) {} ///< @brief Tick event after the Physics step, and before the Render step
+    virtual void Internal_TickRender(float dt) {}
+    virtual void TickPostRender(float dt) {} ///< @brief Tick event after the Render step, and before debouncing to the next frame
 
 };

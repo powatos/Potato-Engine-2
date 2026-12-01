@@ -38,7 +38,7 @@ constexpr void TickManager::checkObjByGroup(float dt, TickGroup group, Tickable*
             obj->TickPreInput(dt);
             break;
         case TickGroup::Internal_Input:
-            obj->_TickInput(dt);
+            obj->Internal_TickInput(dt);
             break;
         case TickGroup::Update:
             obj->Tick(dt);
@@ -47,13 +47,13 @@ constexpr void TickManager::checkObjByGroup(float dt, TickGroup group, Tickable*
             obj->TickPostUpdate(dt);
             break;
         case TickGroup::Internal_Physics:
-            obj->_TickPhysics(dt);
+            obj->Internal_TickPhysics(dt);
             break;
         case TickGroup::PostPhysics:
             obj->TickPostPhysics(dt);
             break;
         case TickGroup::Internal_Render:
-            obj->_TickRender(dt);
+            obj->Internal_TickRender(dt);
             break;
         case TickGroup::PostRender:
             obj->TickPostRender(dt);

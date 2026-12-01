@@ -20,7 +20,7 @@ protected:
     PhysicsManager();
     ~PhysicsManager();
 
-    virtual void _TickPhysics(float dt) override;
+    virtual void Internal_TickPhysics(float dt) override;
 
 private:
     struct SweepResult
