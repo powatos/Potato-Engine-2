@@ -5,7 +5,7 @@
 #include <memory>
 #include <unordered_map>
 
-#include "fmt/format.h"
+#include <format>
 
 class Logger;
 enum class LogType;
@@ -16,13 +16,15 @@ enum class LogType;
  * @see Logger::operator()
  */
 extern Logger LOG;
+extern Logger TICKLOG;
 
 #define logtypes \
     X(INFO) \
     X(WARNING) \
     X(ERROR) \
     X(VITAL) \
-    X(DEBUG)
+    X(DEBUG) \
+    X(BARE)
 
 #define X(name) name,
 enum class LogType { logtypes };
@@ -51,17 +53,19 @@ public:
      * @param message message to log
      * @param args arguments to format into message
      */
+    template <typename T, typename... Args>
+        requires std::same_as<std::remove_cvref_t<T>, std::string>
+    bool operator ()(const LogType type, T&& message, Args&&... args);
     template <typename... Args>
-    bool operator ()(const LogType type, fmt::runtime_format_string<> message, Args&&... args);
-    template <typename... Args>
-    bool operator ()(const LogType type, fmt::format_string<Args...> message, Args&&... args);
+    bool operator ()(const LogType type, std::format_string<Args...> message, Args&&... args);
 
     inline static const std::unordered_map<LogType, std::string> LogColorMap = {
         {LogType::INFO, "\x1b[0;37m"},
         {LogType::WARNING, "\x1b[0;33m"},
         {LogType::ERROR, "\x1b[0;31m"},
         {LogType::VITAL, "\x1b[1;35m"},
-        {LogType::DEBUG, "\x1b[0;34m"}
+        {LogType::DEBUG, "\x1b[0;34m"},
+        {LogType::BARE, ""}
     };
 
     #define X(name) { LogType::name, std::string(#name) },
@@ -86,9 +90,9 @@ private:
 };
 
 template <typename... Args>
-bool Logger::operator ()(const LogType type, fmt::runtime_format_string<> message, Args&&... args) {
+bool Logger::operator ()(const LogType type, std::format_string<Args...> message, Args&&... args) {
     const std::string timestamp = getTimestampUTC(); // minimize latency
-    const std::string formatted = fmt::format(message, std::forward<Args>(args)...);
+    const std::string formatted = std::format(message, std::forward<Args>(args)...);
 
     pushLog( LogEntry{
         timestamp,
@@ -99,10 +103,12 @@ bool Logger::operator ()(const LogType type, fmt::runtime_format_string<> messag
     return true;
 }
 
-template <typename... Args>
-bool Logger::operator ()(const LogType type, fmt::format_string<Args...> message, Args&&... args) {
+template <typename T, typename... Args>
+        requires std::same_as<std::remove_cvref_t<T>, std::string>
+bool Logger::operator ()(const LogType type, T&& message, Args&&... args) {
     const std::string timestamp = getTimestampUTC(); // minimize latency
-    const std::string formatted = fmt::format(message, std::forward<Args>(args)...);
+    // const std::string formatted = std::format(message, std::forward<Args>(args)...);
+    const std::string formatted = std::vformat(message, std::make_format_args(std::forward<Args>(args)...));
 
     pushLog( LogEntry{
         timestamp,

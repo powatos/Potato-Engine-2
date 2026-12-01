@@ -20,21 +20,21 @@ void PlatformerGamemode::BeginPlay() {
     // computeWork();
     randomTerrain();
 
-    UIManager* uim = UIManager::Get();
-    pgb = uim->AddUI<ProgressBarElement>("playBar", uim->RootWidget);
+    // UIManager* uim = UIManager::Get();
+    // pgb = uim->AddUI<ProgressBarElement>("playBar", uim->RootWidget);
+    //
+    // pgb->SetScreenPosition({0.5, 0, 0, 50});
+    // pgb->SetScreenSize({0, 0, 100, 10});
+    //
+    // pgb->maxValue = 100.f;
 
-    pgb->SetScreenPosition({0.5, 0, 0, 50});
-    pgb->SetScreenSize({0, 0, 100, 10});
-
-    pgb->maxValue = 100.f;
-
-    PotatoEngine::GetInputController()->RegisterInputBinding(InputBinding(
-        Keycode::F,
-        InputType::Impulse,
-        "updateBar",
-        this,
-        &PlatformerGamemode::updatePGB
-    ));
+    // PotatoEngine::GetInputController()->RegisterInputBinding(InputBinding(
+    //     Keycode::F,
+    //     InputType::Impulse,
+    //     "updateBar",
+    //     this,
+    //     &PlatformerGamemode::updatePGB
+    // ));
 
 }
 

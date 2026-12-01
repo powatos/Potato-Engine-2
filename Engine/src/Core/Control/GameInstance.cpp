@@ -81,6 +81,10 @@ World* GameInstance::GetWorld() const { return world; }
 PlayerController* GameInstance::GetPlayerController() const { return ActivePlayerController; }
 Gamemode* GameInstance::GetGamemode() const { return ActiveGamemode; }
 
+float GameInstance::GetTickRate() const {
+    return Internal_tickRate;
+}
+
 void GameInstance::Resolve() noexcept {
     LOG(LogType::VITAL, "Resolving GameInstance");
 

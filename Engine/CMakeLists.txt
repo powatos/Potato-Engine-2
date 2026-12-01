@@ -3,7 +3,6 @@
 find_package(SDL3 REQUIRED CONFIG)
 find_package(SDL3_ttf REQUIRED CONFIG)
 find_package(nlohmann_json REQUIRED CONFIG)
-find_package(fmt REQUIRED CONFIG)
 find_package(Boost REQUIRED COMPONENTS describe mp11 callable_traits)
 
 add_library(PotatoEngine2 STATIC)
@@ -11,6 +10,11 @@ add_library(PotatoEngine2 STATIC)
 target_include_directories(PotatoEngine2
     PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include
     PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src
+)
+
+target_compile_definitions(PotatoEngine2 PRIVATE
+	$<$<CONFIG:Debug>:DEBUG_BUILD>
+	$<$<CONFIG:Release>:RELEASE_BUILD>
 )
 
 add_subdirectory(src/Core)
@@ -21,13 +25,12 @@ add_subdirectory(src/UI)
 add_subdirectory(src/Util)
 
 target_link_libraries(PotatoEngine2
-    PUBLIC
-        fmt::fmt
-    PRIVATE
+	PUBLIC
+		nlohmann_json::nlohmann_json
+		Boost::describe
+	PRIVATE
         SDL3::SDL3
 		SDL3_ttf::SDL3_ttf
-        nlohmann_json::nlohmann_json
-		Boost::describe
 		Boost::mp11
 )
 

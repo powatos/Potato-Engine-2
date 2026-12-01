@@ -37,11 +37,11 @@ void PlatformPlayer::BeginPlay() {
 
 void PlatformPlayer::Tick(float dt) {
 
-    DebugObjects::Circle(
-        GetPosition(),
-        10,
-        1
-    );
+    // DebugObjects::Circle(
+    //     GetPosition(),
+    //     10,
+    //     1
+    // );
 
     // HitResult hit;
     // downraycast.origin = GetPosition() - Vector2::Up();

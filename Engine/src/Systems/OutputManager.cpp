@@ -21,8 +21,8 @@
 OutputManager::OutputManager() {
     LOG(LogType::VITAL, "OutputManager constructed");
 
-    SDL_SetHint(SDL_HINT_VIDEO_WAYLAND_ALLOW_LIBDECOR, "1");
-    SDL_SetHint(SDL_HINT_VIDEO_WAYLAND_PREFER_LIBDECOR, "1");
+    // SDL_SetHint(SDL_HINT_VIDEO_WAYLAND_ALLOW_LIBDECOR, "1");
+    // SDL_SetHint(SDL_HINT_VIDEO_WAYLAND_PREFER_LIBDECOR, "1");
 
     SDL_InitSubSystem(SDL_INIT_VIDEO);
 
@@ -36,7 +36,7 @@ OutputManager::OutputManager() {
         SDL_WINDOW_INPUT_FOCUS |
         (windowMode == WindowMode::Windowed ? SDL_WINDOW_RESIZABLE : 0x0) |
         (windowMode == WindowMode::Fullscreen ? SDL_WINDOW_FULLSCREEN : 0x0) |
-        (ShowBorder ? SDL_WINDOW_BORDERLESS : 0x0),
+        (ShowBorder ? 0x0 : SDL_WINDOW_BORDERLESS),
         &window,
         &renderer
     );
@@ -46,6 +46,8 @@ OutputManager::OutputManager() {
     if (MainWindow == nullptr || Renderer == nullptr) {
         LOG(LogType::ERROR, "Failed to create display context: {}", SDL_GetError());
     }
+
+    SDL_SetRenderVSync(renderer, 0);
 
     SetScreenResolution(screenResolution);
     SDL_SetWindowResizable(window, IsResizable);

@@ -8,14 +8,17 @@
 #include <atomic>
 #include <iomanip>
 #include <fstream>
+#include <memory>
+#include <format>
 
-#include "fmt/chrono.h"
+// #include "fmt/chrono.h"
 
 #include "Debug/Log.hpp"
 
 #include <iostream>
 
 Logger LOG;
+Logger TICKLOG;
 
 struct Logger::LogAsyncImpl
 {
@@ -60,20 +63,24 @@ void Logger::processLogs() {
             const std::string colorMod = LogColorMap.at(entry.type);
             const std::string logName = LogNameMap.at(entry.type);
 
-            i_LogAsyncImpl->logFile 
-                << entry.timestamp << " - "
-                << logName << '\t'
-                << " | "
-                << entry.message << '\n';
-
-            if (showTerminalOutput) {
-                std::cout
+            if (entry.type == LogType::BARE) {
+                i_LogAsyncImpl->logFile << entry.message << '\n';
+                if (showTerminalOutput) {std::cout << entry.message << '\n';}
+            } else {
+                i_LogAsyncImpl->logFile
                     << entry.timestamp << " - "
-                    << colorMod << logName << '\t' << "\x1b[0m"
+                    << logName << '\t'
                     << " | "
-                    << colorMod << entry.message << "\x1b[0m" << '\n';
-            }
+                    << entry.message << '\n';
 
+                if (showTerminalOutput) {
+                    std::cout
+                        << entry.timestamp << " - "
+                        << colorMod << logName << '\t' << "\x1b[0m"
+                        << " | "
+                        << colorMod << entry.message << "\x1b[0m" << '\n';
+                }
+            }
             localQueue.pop();
         }
 
@@ -109,7 +116,7 @@ const std::string Logger::getTimestampUTC()  {
     gmtime_r(&t, &tm);
 #endif
 
-    std::string timestamp = fmt::format("{:%H:%M:%S}.{:03}", tm, ms);
+    std::string timestamp = std::format("{:02}:{:02}:{:02}.{:03}", tm.tm_hour, tm.tm_min, tm.tm_sec, ms);
 
     return timestamp;
 }

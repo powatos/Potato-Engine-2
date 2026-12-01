@@ -59,6 +59,12 @@ public:
     Gamemode* GetGamemode() const;
 
     /**
+     * @brief Gets tick rate (FPS) in current tick
+     * @returns Tick rate
+     */
+    float GetTickRate() const;
+
+    /**
      * @brief Requests to queue engine shutdown
      * @details Engine will be shutdown at the end of the current tick when this function is called
      */
@@ -70,16 +76,22 @@ public:
      */
     bool Internal_IsMainTickRunning;
 
+    /**
+     * @warning NEVER MODIFY THIS VALUE DIRECTLY
+     * @sa GetTickRate()
+     */
+    float Internal_tickRate;
+
 private:
     GameInstance();
     ~GameInstance();
-
-private:
 
     PlayerController* ActivePlayerController;
     Gamemode* ActiveGamemode;
 
     World* world;
+
+
 
     void InstantiateSubclasses();
 

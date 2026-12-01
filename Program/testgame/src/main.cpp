@@ -32,7 +32,7 @@ int main()
     GameInstance* instance = GameInstance::Get();
 
     IWindowController* windowController = PotatoEngine::GetWindowController();
-    windowController->SetTargetFrameRate(60.f);
+    windowController->SetTargetFrameRate(120.f);
     windowController->SetBackgroundColor(Color(0x00, 0xaa, 0xff, 0xff));
     // screenController->SetScreenResolution(Vector2(100,100));
     windowController->SetRescaleMode(WindowRescaleMode::Letterbox);
@@ -54,7 +54,7 @@ int main()
 
     /// UI SETUP
     UIManager* uim = UIManager::Get();
-
+    
     /// DEBUG
     DebugInfo* debugInfoWidget = uim->AddUI<DebugInfo>("W_DebugInfo");
     PotatoEngine::GetInputController()->RegisterInputBinding(InputBinding(

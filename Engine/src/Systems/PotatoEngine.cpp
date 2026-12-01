@@ -28,15 +28,22 @@
 
 
 PotatoEngine::PotatoEngine() {
-    LOG(LogType::VITAL, "PotatoEngine constructed");
 
-    /// Set up logs
+    /// Cache local log path
     char* prefPath = SDL_GetPrefPath(Internal::EngineGlobals::orgName.c_str() ,Internal::EngineGlobals::appName.c_str());
-    logPath = std::string(prefPath) + "debug.log";
+    logPath = std::string(prefPath);
     SDL_free(prefPath);
 
-    LOG.init(logPath);
-    // LOG.showTerminalOutput = false;
+    // Setup loggers
+    LOG.init(logPath + "debug.log");
+    TICKLOG.init(logPath + "ticklog.log");
+
+#ifndef DEBUG_BUILD
+    LOG.showTerminalOutput = false;
+#endif
+    TICKLOG.showTerminalOutput = false;
+
+    LOG(LogType::VITAL, "PotatoEngine constructed");
 
     /// Initialize low level controllers
     SubsystemStack.push_back( Engine::Once_MakeInstance() );
@@ -132,7 +139,7 @@ void PotatoEngine::Resolve() noexcept {
     }
 
     LOG(LogType::VITAL, "Subsystem stack resolved");
-    LOG(LogType::VITAL, "Detailed log file can be found at {}", logPath.c_str());
+    LOG(LogType::VITAL, "Detailed log files can be found at {}", logPath.c_str());
 }
 
 

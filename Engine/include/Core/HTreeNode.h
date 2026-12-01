@@ -1,6 +1,7 @@
 /** @file HTreeNode.h */
 #pragma once
 
+#include <algorithm>
 #include <vector>
 
 /**
