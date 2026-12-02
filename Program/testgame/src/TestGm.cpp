@@ -52,6 +52,8 @@ void PlatformerGamemode::randomTerrain() {
     float currentLength = 0.f;
     float width = GameplayUtil::RandomFloat(30.f, 50.f);
 
+    bool swapColor = true;
+
     do {
         const float height = GameplayUtil::PerlinNoise(Vector2(currentLength, 10)) * 10.f;
 
@@ -68,13 +70,14 @@ void PlatformerGamemode::randomTerrain() {
         terrain->SetMovability(ActorMovability::Static);
         terrain->SetUsingSimpleTexture(true);
         terrain->simpleColorFill = true;
-        terrain->simpleColor = Color::GREEN();
+        terrain->simpleColor = swapColor ? Color::GREEN() : Color::BLUE();
         terrain->SetZIndex(1);
 
         currentLength += width;
 
         width = std::min(GameplayUtil::RandomFloat(10.f, 30.f), maxLength - currentLength);
 
+        swapColor = !swapColor;
     } while (currentLength < maxLength);
 
     currentLength = 0.f;

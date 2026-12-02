@@ -4,7 +4,8 @@
 
 #include "Core/GameInstance.hpp"
 
-static constexpr Keycode GetKeycode(int ch);
+static constexpr Keycode GetKeycode(unsigned int ch);
+static constexpr Keycode GetMouseButton(unsigned int ch);
 
 InputManager::InputManager() {
     LOG(LogType::VITAL, "InputManager constructed");
@@ -61,18 +62,47 @@ void InputManager::HandleInput() {
                 break;
             }
 
-            case SDL_EVENT_MOUSE_MOTION: {
+            case SDL_EVENT_MOUSE_BUTTON_DOWN: {
+
+                const Keycode k = GetMouseButton(event.button.button);
+
+                if (k == Keycode::UNKNOWN) { break; }
+
+                FireBinding(InputBindingsStarted, k);
+                FireBinding(InputBindingsImpulse, k);
+
+                CurrentActiveKeys.push_back(k);
 
                 break;
             }
 
-            case SDL_EVENT_MOUSE_BUTTON_DOWN: {
-                LOG(LogType::INFO, "mouse button down");
+            case SDL_EVENT_MOUSE_BUTTON_UP: {
+
+                const Keycode k = GetMouseButton(event.button.button);
+
+                if (k == Keycode::UNKNOWN) { break;}
+
+                FireBinding(InputBindingsCompleted, k);
+
+                std::erase(CurrentActiveKeys, k);
                 break;
+            }
+
+            case SDL_EVENT_MOUSE_WHEEL: {
+
+                if (event.wheel.y > 0) {
+                    FireBinding(InputBindingsImpulse, Keycode::MouseScrollUp);
+                } else if (event.wheel.y < 0) {
+                    FireBinding(InputBindingsImpulse, Keycode::MouseScrollDown);
+                }
+
+                break;
+
             }
 
             default:
-                LOG(LogType::WARNING, "Received unhandled event type {}", event.type);
+                // LOG(LogType::WARNING, "Received unhandled event type {}", event.type);
+                {}
         }
 
 
@@ -126,6 +156,18 @@ void InputManager::UnregisterAllInputBindings(void *object) {\
     UnregisterAllBindingsFrom(InputBindingsCompleted, object);
     UnregisterAllBindingsFrom(InputBindingsOngoing, object);
 
+}
+
+Vector2 InputManager::GetMousePosition() const {
+    float x, y;
+    SDL_MouseButtonFlags buttons = SDL_GetMouseState(&x, &y);
+
+    if (buttons) {
+        return Vector2{x, y};
+    }
+
+    LOG(LogType::WARNING, "Could not retrieve mouse position");
+    return Vector2{};
 }
 
 void InputManager::UnregisterBindingFrom(BindingMap& map, std::string_view deleteName) {
@@ -188,7 +230,7 @@ InputManager::~InputManager() {
 }
 
 /// @returns Keycode from passed SDL3 input
-static constexpr Keycode GetKeycode(int ch)
+static constexpr Keycode GetKeycode(const unsigned int ch)
 {
     // ASCII
     if (ch >= SDLK_A && ch <= SDLK_Z) {
@@ -245,4 +287,17 @@ static constexpr Keycode GetKeycode(int ch)
 
     }
 
+}
+
+constexpr Keycode GetMouseButton(const unsigned int ch) {
+    switch (ch) {
+
+        case SDL_BUTTON_LEFT: return Keycode::Mouse1;
+        case SDL_BUTTON_RIGHT: return Keycode::Mouse2;
+        case SDL_BUTTON_MIDDLE: return Keycode::Mouse3;
+        case SDL_BUTTON_X1: return Keycode::Mouse4;
+        case SDL_BUTTON_X2: return Keycode::Mouse5;
+
+        default: return Keycode::UNKNOWN;
+    }
 }

@@ -17,12 +17,30 @@ public:
      * @brief Constructs player
      */
     Player();
-    virtual ~Player();
+    ~Player() override;
 
 protected:
-    virtual void BeginPlay() override;
-    virtual void Tick([[maybe_unused]] float dt) override;
+    void BeginPlay() override;
+    void Tick(float dt) override;
+    void OnHit(const HitResult& hitResult) override;
+
+    /**
+     * @brief Sets player's max auto-jump height
+     * @details Set to 0 to disable auto-jump
+     * @param height max height to set
+     */
+    void SetAutoJumpHeight(int height);
+
+    /**
+     * @brief Gets max auto-jump height
+     * @returns Max auto-jump height
+     */
+    int GetAutoJumpHeight() const;
 
 private:
+
+    int autoJumpHeight;
+
+    void doAutoJump(const HitResult& hit);
 
 };

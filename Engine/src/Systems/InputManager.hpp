@@ -4,6 +4,7 @@
 #include "Core/EngineSubsystem.hpp"
 #include "Core/Tickable.hpp"
 #include "Core/InputController.hpp"
+#include "Util/Vector2.hpp"
 
 using BindingMap = std::unordered_map<Keycode, std::vector<InputBinding>, Internal::KeycodeHash>;
 
@@ -12,13 +13,15 @@ class InputManager : public EngineSubsystem<InputManager>, public IInputControll
     ENGINE_SUBSYSTEM(InputManager)
 
 public:
-    virtual void Resolve() noexcept override;
-    virtual void BeginPlay() override;
+    void Resolve() noexcept override;
+    void BeginPlay() override;
 
-    virtual void RegisterInputBinding(InputBinding binding) override;
-    virtual void RegisterInputBinding(std::initializer_list<InputBinding> bindings) override;
-    virtual void UnregisterInputBinding(std::string_view deleteName) override;
-    virtual void UnregisterAllInputBindings(void* object) override;
+    void RegisterInputBinding(InputBinding binding) override;
+    void RegisterInputBinding(std::initializer_list<InputBinding> bindings) override;
+    void UnregisterInputBinding(std::string_view deleteName) override;
+    void UnregisterAllInputBindings(void* object) override;
+
+    Vector2 GetMousePosition() const override;
 
 private:
     InputManager();

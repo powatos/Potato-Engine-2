@@ -53,3 +53,8 @@ void PlatformPlayer::Tick(float dt) {
 
     // LOG(LogType::DEBUG, "{}", GetPosition().ToStringF());
 }
+
+void PlatformPlayer::OnHit(const HitResult& hitResult) {
+    Player::OnHit(hitResult);
+
+}

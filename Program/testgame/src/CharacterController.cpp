@@ -17,18 +17,18 @@ void CharacterController::SetupInputBindings() {
     auto InputController = PotatoEngine::GetInputController();
 
     InputController->RegisterInputBinding({
-        InputBinding(Keycode::Minus, InputType::Impulse, "zoomOut", this, &CharacterController::zoomOut),
-        InputBinding(Keycode::Equal, InputType::Impulse, "zoomIn", this, &CharacterController::zoomIn)
+        InputBinding(Keycode::MouseScrollDown, InputType::Impulse, "zoomOut", this, &CharacterController::zoomOut),
+        InputBinding(Keycode::MouseScrollUp, InputType::Impulse, "zoomIn", this, &CharacterController::zoomIn)
     });
 
 }
 
 void CharacterController::zoomOut() {
-    GetCamera()->SetZoom( GetCamera()->GetZoom() - 0.5f );
+    GetCamera()->SetZoom( GetCamera()->GetZoom() - 0.05f );
 }
 
 void CharacterController::zoomIn() {
-    GetCamera()->SetZoom( GetCamera()->GetZoom() + 0.5f );
+    GetCamera()->SetZoom( GetCamera()->GetZoom() + 0.05f );
 }
 
 

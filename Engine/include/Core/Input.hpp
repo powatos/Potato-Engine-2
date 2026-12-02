@@ -29,7 +29,14 @@ enum class Keycode
     F1, F2, F3, F4, F5, F6, F7, F8, F9, F10, F11, F12,
 
     // MOUSE
-    Mouse,
+    Mouse1,
+    Mouse2,
+    Mouse3,
+    Mouse4,
+    Mouse5,
+
+    MouseScrollUp,
+    MouseScrollDown,
 
     // SPECIAL
     Space,

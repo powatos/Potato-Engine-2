@@ -9,8 +9,11 @@ public:
     PlatformPlayer();
 
 protected:
-    virtual void BeginPlay() override;
-    virtual void Tick(float dt) override;
+    void BeginPlay() override;
+    void Tick(float dt) override;
+
+    void OnHit(const HitResult& hitResult) override;
+
 private:
     Raycast downraycast;
 };

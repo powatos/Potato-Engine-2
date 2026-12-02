@@ -3,6 +3,8 @@
 
 #include "InputBinding.hpp"
 
+struct Vector2;
+
 /**
  * @brief Interface to manage input binding operations
  */
@@ -10,6 +12,12 @@ class IInputController
 {
 public:
     virtual ~IInputController() = default;
+
+    /**
+     * @brief Gets mouse position
+     * @returns A two-dimensional vector containing mouse coordinates ((0,0) at top-left corner)
+     */
+    virtual Vector2 GetMousePosition() const = 0;
 
     /**
      * @brief Registers a single binding
