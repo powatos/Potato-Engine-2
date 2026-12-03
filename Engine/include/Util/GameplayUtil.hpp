@@ -2,6 +2,9 @@
 #pragma once
 #include "Vector2.hpp"
 
+#include <cstdint>
+#include <algorithm>
+
 /**
  * @brief Helper class with useful utility functions
  * @details This class is uninstantiable. All helpers are `static`
