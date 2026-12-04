@@ -36,26 +36,29 @@ public:
      * @returns World position at the pixel
      */
     static Vector2 CastScreenToWorldVec(const Vector2& screenPos, const Camera* camera);
-    static Vector2 CastScreenToWorldVec(const UIVector& screenPos, const Camera* camera);
-    /**
-     * @brief Checks if a position is visible in the view of a camera object
-     * @param pos Position to check
-     * @param camera Camera to check for visibility
-     * @returns true if is in frame
-     */
+    static Vector2 CastScreenToWorldVec(const UIVector& screenPos, const Camera* camera); //todo: test formula
     /**
      * @brief Gets list of overlapping actors
      * @param actor actor to check for overlaps
+     * @param ignoreNoncolliding Skips check for actors that have CollisionType::None
      * @returns vector of actor pointers that are overlapping
      */
-    static std::vector<Actor*> GetOverlappingActors(const Actor* actor);
+    static std::vector<Actor*> GetOverlappingActors(const Actor* actor, bool ignoreNoncolliding = false);
+    /**
+     * @brief Gets list of overlapping actors at a point
+     * @param point to check
+     * @param ignoreNoncolliding Skips check for actors that have CollisionType::None
+     * @returns list of actor pointers that are overlapping
+     */
+    static std::vector<Actor*> GetOverlappingActors(const Vector2& point, bool ignoreNoncolliding = false);
     /**
      * @brief Checks if two actors are overlapping
      * @param actor1 first actor
      * @param actor2 second actor
+     * @param ignoreNoncolliding Skips check for actors that have CollisionType::None (unless a1 = a2)
      * @returns true if overlapping
      */
-    static bool IsActorOverlapping(const Actor* actor1, const Actor* actor2);
+    static bool IsActorOverlapping(const Actor* actor1, const Actor* actor2, bool ignoreNoncolliding = false);
 
 
 

@@ -6,10 +6,12 @@
 #include "Core/GameInstance.hpp"
 #include "Debug/Log.hpp"
 
-#include <chrono>
-
+#include "Actors/Rod.hpp"
 #include "Core/InputController.hpp"
 #include "Util/GameplayHelper.hpp"
+
+#include <chrono>
+#include <algorithm>
 
 SET_DEFAULT_SUBCLASS(Gamemode, HarmonicGM)
 
@@ -18,8 +20,6 @@ HarmonicGM::HarmonicGM() {
 
     bProgramStateLocked = false;
 
-    flashingPivotDelayMS = 500;
-    lastFlashTime = 0;
 }
 
 void HarmonicGM::BeginPlay() {
@@ -33,7 +33,7 @@ void HarmonicGM::BeginPlay() {
 }
 
 
-void HarmonicGM::PlacePivot(const Vector2& worldPos) const {
+bool HarmonicGM::PlacePivot(const Vector2& worldPos) const {
 
     GameInstance* instance = GameInstance::Get();
     World* world = instance->GetWorld();
@@ -41,7 +41,37 @@ void HarmonicGM::PlacePivot(const Vector2& worldPos) const {
     auto p = world->SpawnActor<Pivot>(worldPos);
     p->AddLocalOffset(p->GetSize() * Vector2(-.5,.5));
 
+    if (GameplayHelper::GetOverlappingActors(p).size() > 2) {
+        world->DestroyActor(p);
+        return false;
+    }
+
     flashingPivot->SetVisibility(false);
+
+    return true;
+}
+
+bool HarmonicGM::PlaceRod(const Vector2& worldPos) const {
+    GameInstance* instance = GameInstance::Get();
+    World* world = instance->GetWorld();
+
+    const auto overlaps = GameplayHelper::GetOverlappingActors(worldPos);
+
+    auto it =  std::ranges::find_if(overlaps, [&worldPos](Actor* actor) -> bool {
+        return dynamic_cast<Pivot*>(actor);
+    });
+
+    if (it == overlaps.end()) {
+        return false;
+    }
+
+    auto r = world->SpawnActor<Rod>((*it)->GetPosition());
+    r->AddLocalOffset(Vector2(0.5 * flashingPivot->GetSize().x , (r->GetSize().y - flashingPivot->GetSize().y) / 2));
+    r->Head = static_cast<Pivot*>(*it);
+
+    return true;
+
+
 }
 
 ProgramState HarmonicGM::GetProgramState() const {
@@ -52,6 +82,11 @@ bool HarmonicGM::ChangeProgramState(ProgramState state) {
     if (IsProgramStateLocked()) { return false; }
 
     programState = state;
+
+    if (state == ProgramState::None) {
+        flashingPivot->SetVisibility(false);
+    }
+
     LOG(LogType::DEBUG, "Changed Program State: {}", static_cast<uint16_t>(state));
     return true;
 }
@@ -76,9 +111,17 @@ void HarmonicGM::UnlockProgramState() {
 void HarmonicGM::Tick(float dt) {
     Tickable::Tick(dt);
 
+    GameInstance* instance = GameInstance::Get();
+
     switch (programState) {
         case (ProgramState::PlacingPivot): {
-            doFlashPivot();
+            const Vector2 mouseWorldPos = GameplayHelper::CastScreenToWorldVec(
+                PotatoEngine::GetInputController()->GetMousePosition(),
+                instance->GetPlayerController()->GetCamera()
+            );
+            flashingPivot->SetPosition(mouseWorldPos + flashingPivot->GetSize() * Vector2(-.5,.5));
+
+            flashingPivot->SetVisibility(true);
             break;
         }
 
@@ -87,36 +130,5 @@ void HarmonicGM::Tick(float dt) {
             break;
     }
 
-
-}
-
-void HarmonicGM::doFlashPivot() {
-    GameInstance* instance = GameInstance::Get();
-
-
-
-    const uint64_t nowMS = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
-    if (nowMS - lastFlashTime > flashingPivotDelayMS) {
-        lastFlashTime = nowMS;
-
-
-        if (flashingPivot->isVisible()) {
-            flashingPivot->SetVisibility(false);
-            return;
-        }
-
-        flashingPivot->SetVisibility(true);
-    }
-
-    if (flashingPivot->isVisible()) {
-
-        const Vector2 mouseWorldPos = GameplayHelper::CastScreenToWorldVec(
-            PotatoEngine::GetInputController()->GetMousePosition(),
-            instance->GetPlayerController()->GetCamera()
-        );
-
-        flashingPivot->SetPosition(mouseWorldPos + flashingPivot->GetSize() * Vector2(-.5,.5));
-
-    }
 
 }

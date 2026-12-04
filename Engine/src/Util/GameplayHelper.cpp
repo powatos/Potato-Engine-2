@@ -1,5 +1,8 @@
 /** @file GameplayHelper.cpp */
 
+#include <iterator>
+#include <algorithm>
+
 #include "Core/GameInstance.hpp"
 #include "Game/Actor.hpp"
 #include "Game/World.hpp"
@@ -40,20 +43,48 @@ Vector2 GameplayHelper::VecToScreenVec(const Vector2& worldPos) {
 
 }
 
-std::vector<Actor*> GameplayHelper::GetOverlappingActors(const Actor* actor) {
+std::vector<Actor*> GameplayHelper::GetOverlappingActors(const Actor* actor, bool ignoreNoncolliding) {
+    if (ignoreNoncolliding && actor->GetCollisionType() == CollisionType::None) { return {}; }
+
     std::vector<Actor*> result{};
 
-    for (Actor* otherActor : GameInstance::Get()->GetWorld()->GetAllActors()) {
-        if (actor != otherActor && IsActorOverlapping(actor, otherActor)) {
-            result.push_back(otherActor);
+    std::ranges::copy_if(GameInstance::Get()->GetWorld()->GetAllActors(), std::back_inserter(result),
+        [&actor, &ignoreNoncolliding](const auto& otherActor) -> bool {
+            if (ignoreNoncolliding && otherActor->GetCollisionType() == CollisionType::None) { return false; }
+
+            return actor != otherActor && IsActorOverlapping(actor, otherActor);
         }
-    }
+    );
 
     return result;
 }
 
-bool GameplayHelper::IsActorOverlapping(const Actor* actor1, const Actor* actor2) {
+std::vector<Actor*> GameplayHelper::GetOverlappingActors(const Vector2& point, bool ignoreNoncolliding) {
+    std::vector<Actor*> result{};
+
+    std::ranges::copy_if(GameInstance::Get()->GetWorld()->GetAllActors(), std::back_inserter(result),
+        [&point, &ignoreNoncolliding](const auto& actor) -> bool {
+            if (ignoreNoncolliding && actor->GetCollisionType() == CollisionType::None) { return false; }
+
+            const Vector2 p = actor->GetPosition();
+            const Vector2 s = actor->GetSize();
+
+            return
+                point.x >= p.x &&
+                point.x <= p.x + s.x &&
+                point.y >= p.y - s.y &&
+                point.y <= p.y
+            ;
+
+        }
+    );
+
+    return result;
+}
+
+bool GameplayHelper::IsActorOverlapping(const Actor* actor1, const Actor* actor2, bool ignoreNoncolliding) {
     if (actor1 == actor2) { return true; }
+    if (ignoreNoncolliding && (actor1->GetCollisionType() == CollisionType::None || actor2->GetCollisionType() == CollisionType::None)) { return false; }
 
     const Vector2 a1Pos = actor1->GetPosition();
     const Vector2 a1Siz = actor1->GetSize();

@@ -15,6 +15,8 @@ add_executable(HarmonicMotion
 	src/Actors/Rod.cpp
 	src/Actors/Rod.hpp
 	src/Enums.hpp
+	src/Actors/MassType.cpp
+	src/Actors/MassType.hpp
 )
 
 target_link_libraries(HarmonicMotion PRIVATE

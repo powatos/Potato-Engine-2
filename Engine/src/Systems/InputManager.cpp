@@ -251,8 +251,8 @@ static constexpr Keycode GetKeycode(const unsigned int ch)
     }
 
     // ARROW KEYS
-    if (ch >= SDLK_UP && ch <= SDLK_RIGHT) {
-        return static_cast<Keycode>(static_cast<int>(Keycode::ArrowUp) + (ch - SDLK_UP));
+    if (ch >= SDLK_RIGHT && ch <= SDLK_UP) {
+        return static_cast<Keycode>(static_cast<int>(Keycode::ArrowRight) + (ch - SDLK_RIGHT));
     }
 
     switch (ch)

@@ -16,8 +16,18 @@ protected:
     void Tick(float dt) override;
 
 private:
+    float moveSpeed;
+    float zoomSpeed;
+
+    void MoveUp();
+    void MoveDown();
+    void MoveLeft();
+    void MoveRight();
+    void ZoomIn();
+    void ZoomOut();
 
     void MouseClicked();
-    void TogglePivotPlaceMode();
 
+    void TogglePivotPlaceMode();
+    void ToggleRodPlaceMode();
 };

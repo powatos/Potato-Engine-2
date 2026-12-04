@@ -1,9 +1,16 @@
 /** @file "Rod.hpp" */
 #pragma once
-#include "Game/Actor.hpp"
 
+#include "Actors/Block.hpp"
 
-class Rod : public Actor
+class MassType;
+class Pivot;
+
+class Rod : public Block
 {
+
+public:
+    Pivot* Head;
+    MassType* mass;
 
 };

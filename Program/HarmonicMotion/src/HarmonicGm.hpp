@@ -15,7 +15,8 @@ public:
 
     HarmonicGM();
 
-    void PlacePivot(const Vector2& worldPos) const;
+    bool PlacePivot(const Vector2& worldPos) const;
+    bool PlaceRod(const Vector2& worldPos) const;
 
     ProgramState GetProgramState() const;
     /// @returns Whether change was successful or not
@@ -33,9 +34,6 @@ private:
     ProgramState programState;
     bool bProgramStateLocked;
 
-    void doFlashPivot();
     Pivot* flashingPivot;
-    uint16_t flashingPivotDelayMS;
-    uint64_t lastFlashTime;
 
 };

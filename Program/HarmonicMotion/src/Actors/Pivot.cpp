@@ -21,5 +21,5 @@ Pivot::Pivot() {
     SetSize(Vector2(4,4));
     SetVisibility(true);
 
-    enabled = true;
+    enabled = false;
 }
