@@ -10,7 +10,6 @@ Camera::Camera() {
 
     SetSimulatingPhysics(false);
     SetCollisionType(CollisionType::None);
-    // SetSize(Vector2(100,100));
 
     SetUsingSimpleTexture(true);
     simpleColor = Color::BLANK();

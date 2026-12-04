@@ -151,7 +151,19 @@ void OutputManager::DrawLevel() {
 
             SDL_Texture* tex = static_cast<SDL_Texture*>(actor_tex->Internal_GetTexture());
             // SDL_SetTextureScaleMode(tex, SDL_SCALEMODE_PIXELART);
+
+            const bool doAlpha = actor->GetTransparency() != 1.f;
+
+            if (doAlpha) {
+                SDL_SetTextureBlendMode(tex, SDL_BLENDMODE_BLEND);
+                SDL_SetTextureAlphaMod(tex, static_cast<Uint8>(255 * actor->GetTransparency()));
+            }
+
             SDL_RenderTexture(renderer, tex, nullptr, &rect);
+
+            if (doAlpha) {
+                SDL_SetTextureAlphaMod(tex, 255);
+            }
 
         }
 
@@ -238,7 +250,7 @@ void OutputManager::DrawHUD() {
 
     const UIHierarchy* root = UIManager::Get()->RootWidget_H;
 
-    const Vector2 pos = Vector2();;
+    const Vector2 pos = Vector2();
     const Vector2 size = screenResolution;
 
     Recurse_DrawUI(root, pos, size);
@@ -474,6 +486,10 @@ void OutputManager::SetWindowMode(WindowMode mode) {
 
 void OutputManager::SetRescaleMode(WindowRescaleMode mode) {
     sdl_ren
+
+    if (mode == WindowRescaleMode::None) {
+        return SetRescaleMode(WindowRescaleMode::Stretch);
+    }
 
     const auto _mode = static_cast<SDL_RendererLogicalPresentation>(SDL_LOGICAL_PRESENTATION_DISABLED + static_cast<int>(mode));
     SDL_SetRenderLogicalPresentation(renderer, static_cast<int>(screenResolution.x), static_cast<int>(screenResolution.y), _mode);

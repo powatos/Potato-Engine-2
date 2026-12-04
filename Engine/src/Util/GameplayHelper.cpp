@@ -9,6 +9,27 @@
 #include "Util/GameplayHelper.hpp"
 
 #include "Core/IWindowController.hpp"
+#include "Util/UIVector.hpp"
+
+Vector2 GameplayHelper::GetAbsoluteScreenVectorPos(const UIVector& UIVecPos) {
+    return PotatoEngine::GetWindowController()->GetScreenResolution() * UIVecPos.scale + UIVecPos.offset;
+}
+
+Vector2 GameplayHelper::CastScreenToWorldVec(const Vector2& screenPos, const Camera* camera) {
+
+    const auto screenRes = PotatoEngine::GetWindowController()->GetScreenResolution();
+    const auto scaledRes = (screenPos * camera->GetSize() ) / screenRes;
+
+    const auto res = Vector2 {
+        scaledRes.x + camera->GetPosition().x,
+        camera->GetPosition().y - scaledRes.y
+    };
+
+    return res;
+}
+Vector2 GameplayHelper::CastScreenToWorldVec(const UIVector& screenPos, const Camera* camera) {
+    return CastScreenToWorldVec(GetAbsoluteScreenVectorPos(screenPos), camera);
+}
 
 Vector2 GameplayHelper::VecToScreenVec(const Vector2& worldPos) {
 
@@ -46,4 +67,7 @@ bool GameplayHelper::IsActorOverlapping(const Actor* actor1, const Actor* actor2
         a1Pos.y - a1Siz.y < a2Pos.y     // a1 bottom < a2 top
     ;
 }
+
+
+
 

@@ -39,7 +39,8 @@ int main()
 
     /// LEVEL SETUP
     [[maybe_unused]] World* world = instance->GetWorld();
-    world->Settings.enableDefaultWalls = false;
+    world->Settings.enableDefaultWalls = true;
+    world->Settings.doGravity = false;
 
     /// PLAYER SETUP
     PlayerController* playerController = instance->GetPlayerController();

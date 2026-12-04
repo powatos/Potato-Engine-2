@@ -1,8 +1,10 @@
 #include "InputManager.hpp"
 
 #include <SDL3/SDL_init.h>
+#include <SDL3/SDL_render.h>
 
 #include "Core/GameInstance.hpp"
+#include "Core/IWindowController.hpp"
 
 static constexpr Keycode GetKeycode(unsigned int ch);
 static constexpr Keycode GetMouseButton(unsigned int ch);
@@ -162,11 +164,14 @@ Vector2 InputManager::GetMousePosition() const {
     float x, y;
     SDL_MouseButtonFlags buttons = SDL_GetMouseState(&x, &y);
 
-    if (buttons) {
-        return Vector2{x, y};
-    }
+    float rx, ry;
 
-    LOG(LogType::WARNING, "Could not retrieve mouse position");
+    bool s = SDL_RenderCoordinatesFromWindow(static_cast<SDL_Renderer*>(PotatoEngine::GetWindowController()->RequestRenderingContext()), x, y, &rx, &ry);
+    if (s) return Vector2{rx, ry};
+
+
+    LOG(LogType::WARNING, "Could not retrieve mouse position: {} ",SDL_GetError());
+
     return Vector2{};
 }
 

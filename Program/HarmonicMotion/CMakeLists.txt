@@ -9,6 +9,12 @@ add_executable(HarmonicMotion
 
 	src/HarmonicGM.cpp
 	src/HarmonicGM.hpp
+
+	src/Actors/Pivot.cpp
+	src/Actors/Pivot.hpp
+	src/Actors/Rod.cpp
+	src/Actors/Rod.hpp
+	src/Enums.hpp
 )
 
 target_link_libraries(HarmonicMotion PRIVATE

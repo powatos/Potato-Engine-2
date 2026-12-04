@@ -3,6 +3,7 @@
 
 #include "Util/Vector2.hpp"
 
+struct UIVector;
 class Camera;
 class Actor;
 
@@ -15,13 +16,27 @@ class GameplayHelper {
 
 public:
     /**
+     * @brief Converts a UIVector to an absolute screen position
+     * @param UIVec UIVector to convert
+     * @returns Screen position
+     */
+    static Vector2 GetAbsoluteScreenVectorPos(const UIVector& UIVecPos);
+    /**
      * @brief Converts world position to screen position
-     * @details World origin is game-relative (0,0). Screen origin is at the top left corner
+     * @details World origin is game-relative (0,0). Screen origin is in the top left corner
      * of the terminal window. Use this function to convert world coordinates to screen-relative
      * @param worldPos position to convert
      * @returns converted screen position as vector
      */
     static Vector2 VecToScreenVec(const Vector2& worldPos);
+    /**
+     * @brief Casts a screen position, getting the world position at that pixel
+     * @param screenPos Screen coordinates to cast from
+     * @param camera Camera to cast from
+     * @returns World position at the pixel
+     */
+    static Vector2 CastScreenToWorldVec(const Vector2& screenPos, const Camera* camera);
+    static Vector2 CastScreenToWorldVec(const UIVector& screenPos, const Camera* camera);
     /**
      * @brief Checks if a position is visible in the view of a camera object
      * @param pos Position to check
@@ -41,5 +56,7 @@ public:
      * @returns true if overlapping
      */
     static bool IsActorOverlapping(const Actor* actor1, const Actor* actor2);
+
+
 
 };

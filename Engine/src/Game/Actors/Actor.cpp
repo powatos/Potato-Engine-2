@@ -37,6 +37,7 @@ Actor::Actor()
     simpleColor = Color{};
 
     ActorTexture = AssetManager::Get()->GetAsset<Texture>(""); // fallbacks to default texture
+    transparency = 1.f;
 
     isInPlay = false;
     Visible = true;
@@ -186,6 +187,17 @@ bool Actor::IsUsingSimpleTexture() const {
 }
 void Actor::SetUsingSimpleTexture(bool enabled) {
     bUseSimpleTexture = enabled;
+}
+
+float Actor::GetTransparency() const {
+    return transparency;
+}
+void Actor::SetTransparency(float newTransparency) {
+    if (newTransparency > 0.f && newTransparency < 1.f) {
+        transparency = newTransparency;
+    } else {
+        LOG(LogType::WARNING, "Attempt to set transparency {}", newTransparency);
+    }
 }
 
 #pragma endregion

@@ -33,6 +33,7 @@ Texture::Texture(Texture&& other) noexcept :
 }
 
 
+
 void* Texture::Internal_GetSurface() const {
     return sdl_surface;
 }

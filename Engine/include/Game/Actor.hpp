@@ -101,6 +101,9 @@ public:
     bool IsUsingSimpleTexture() const;
     void SetUsingSimpleTexture(bool enabled);
 
+    float GetTransparency() const; /**< @brief Gets transparency @returns transparency */
+    void SetTransparency(float newTransparency); /**< @brief Sets transparency between 0.0-1.0 @param newTransparency transparency to set */
+
     /**
      * @brief Internal function used to queue BeginPlay() on actor
      */
@@ -156,7 +159,7 @@ protected:
     
     virtual void Tick(float dt) override;
 
-
+    float transparency;
     Texture* ActorTexture;
     bool bUseSimpleTexture;
 
