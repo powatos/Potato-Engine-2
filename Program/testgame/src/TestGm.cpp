@@ -99,6 +99,7 @@ void PlatformerGamemode::randomTerrain() {
         terrain->SetUsingSimpleTexture(true);
         terrain->simpleColorFill = true;
         terrain->simpleColor = Color(0xff'22'8B'22);
+        terrain->SetZIndex(0);
 
         currentLength += width;
 

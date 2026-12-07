@@ -6,6 +6,7 @@
 #include "Util/Vector2.hpp"
 
 
+class Rod;
 class Pivot;
 
 class HarmonicGM : public Gamemode, public Tickable
@@ -15,8 +16,11 @@ public:
 
     HarmonicGM();
 
-    bool PlacePivot(const Vector2& worldPos) const;
-    bool PlaceRod(const Vector2& worldPos) const;
+    Pivot* PlacePivot(const Vector2& worldPos) const;
+    Rod* PlaceRod(const Vector2& worldPos) const;
+
+    bool ResizeRod(const Vector2& worldPos);
+    bool StartResizingRod(Rod* rod);
 
     ProgramState GetProgramState() const;
     /// @returns Whether change was successful or not
@@ -33,6 +37,8 @@ protected:
 private:
     ProgramState programState;
     bool bProgramStateLocked;
+
+    Rod* currentResizingRod;
 
     Pivot* flashingPivot;
 

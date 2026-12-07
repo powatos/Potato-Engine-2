@@ -52,6 +52,13 @@ public:
      * @warning Never construct actors manually. @sa World::SpawnActor
      */
     Actor();
+    // Note: only pointer member is texture, copying texture pointer is intended
+    Actor(const Actor& other) = default;
+    Actor& operator=(const Actor& other) = default;
+
+    Actor(const Actor&& other) = delete;
+    Actor& operator=(Actor&& other) = delete;
+
     virtual ~Actor();
     
     Vector2 GetPosition() const; /**< @brief Gets position @returns Position */
@@ -183,5 +190,7 @@ private:
 
     bool isInPlay;
 
+
+    // void swap_actor(Actor& other) noexcept;
    
 };

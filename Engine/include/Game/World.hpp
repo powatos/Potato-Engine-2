@@ -69,6 +69,9 @@ public:
     template<std::derived_from<Actor> ActorClass>
     ActorClass* SpawnActor(const Vector2& SpawnPosition);
 
+    template<std::derived_from<Actor> ActorClass>
+    ActorClass* CloneActor (const ActorClass* actor);
+
     /**
      * @brief Destroys actor from world
      * @param actor Actor to destroy
@@ -112,13 +115,13 @@ template<std::derived_from<Actor> ActorClass>
 ActorClass* World::SpawnActor() {
     static_assert(std::is_base_of_v<Actor, ActorClass>, "Illegal class spawn to world");
 
-    ActorClass* actor = new ActorClass();
+    auto* actor = new ActorClass();
     AddToPool(actor);
 
     // post-spawn functionality here
     actor->DispatchBeginPlay();
 
-    return static_cast<ActorClass*>(actor);
+    return actor;
 }
 
 template<std::derived_from<Actor> ActorClass>
@@ -127,4 +130,15 @@ ActorClass* World::SpawnActor(const Vector2& SpawnPosition) {
     actor->SetPosition(SpawnPosition);
 
     return actor;
+}
+
+template<std::derived_from<Actor> ActorClass>
+ActorClass* World::CloneActor(const ActorClass* actor) {
+    if (!actor) { return nullptr; }
+
+    auto* newActor = new ActorClass(*actor);
+    AddToPool(newActor);
+
+    newActor->DispatchBeginPlay();
+    return newActor;
 }

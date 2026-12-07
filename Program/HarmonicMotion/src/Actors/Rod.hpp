@@ -9,8 +9,16 @@ class Pivot;
 class Rod : public Block
 {
 
-public:
-    Pivot* Head;
-    MassType* mass;
+protected:
+    void Tick(float dt) override;
 
+public:
+    Rod();
+
+
+    Pivot* Head;
+    MassType* Object;
+
+    Vector2 EndPoint;
+    float Length;
 };

@@ -24,64 +24,10 @@ CharacterController::CharacterController() {
 }
 
 void CharacterController::BeginPlay() {
-    GetCamera()->SetViewHeight(200.f);
 }
 
 void CharacterController::Tick(float dt) {
     PlayerController::Tick(dt);
-}
-
-void CharacterController::MoveUp() {
-    GetPlayer()->AddLocalOffset(Vector2::Up() * moveSpeed);
-}
-void CharacterController::MoveDown() {
-    GetPlayer()->AddLocalOffset(-Vector2::Up() * moveSpeed);
-}
-void CharacterController::MoveLeft() {
-    GetPlayer()->AddLocalOffset(-Vector2::Right() * moveSpeed);
-}
-void CharacterController::MoveRight() {
-    GetPlayer()->AddLocalOffset(Vector2::Right() * moveSpeed);
-}
-
-void CharacterController::ZoomIn() {
-    GetCamera()->SetZoom( GetCamera()->GetZoom() + zoomSpeed );
-}
-void CharacterController::ZoomOut() {
-    GetCamera()->SetZoom( GetCamera()->GetZoom() - zoomSpeed );
-}
-
-void CharacterController::MouseClicked() {
-    GameInstance* instance = GameInstance::Get();
-    auto* gm = dynamic_cast<HarmonicGM*>(instance->GetGamemode());
-
-    const Vector2 mousePos = PotatoEngine::GetInputController()->GetMousePosition();
-    const Vector2 worldPos = GameplayHelper::CastScreenToWorldVec(mousePos, GetCamera());
-
-    switch (gm->GetProgramState()) {
-        case ProgramState::PlacingPivot: {
-
-            if (gm->PlacePivot(worldPos)) {
-                gm->UnlockProgramState();
-                gm->ChangeProgramState(ProgramState::None);
-            }
-
-            break;
-        }
-
-        case ProgramState::PlacingRod: {
-
-            if (gm->PlaceRod(worldPos)) {
-                gm->UnlockProgramState();
-                gm->ChangeProgramState(ProgramState::None);
-            }
-
-        }
-
-        default:
-            break;
-    }
-
 }
 
 void CharacterController::TogglePivotPlaceMode() {
@@ -117,6 +63,51 @@ void CharacterController::ToggleRodPlaceMode() {
     gm->LockProgramState();
 }
 
+void CharacterController::MouseClicked() {
+    GameInstance* instance = GameInstance::Get();
+    auto* gm = dynamic_cast<HarmonicGM*>(instance->GetGamemode());
+
+    const Vector2 mousePos = PotatoEngine::GetInputController()->GetMousePosition();
+    const Vector2 worldPos = GameplayHelper::CastScreenToWorldVec(mousePos, GetCamera());
+
+    switch (gm->GetProgramState()) {
+        case ProgramState::PlacingPivot: {
+
+            if (auto* pivot = gm->PlacePivot(worldPos)) {
+                gm->UnlockProgramState();
+                gm->ChangeProgramState(ProgramState::None);
+            }
+
+            break;
+        }
+
+        case ProgramState::PlacingRod: {
+
+            if (auto* rod = gm->PlaceRod(worldPos)) {
+                gm->UnlockProgramState();
+                gm->ChangeProgramState(ProgramState::ResizingRod);
+                gm->LockProgramState();
+
+                gm->StartResizingRod(rod);
+            }
+
+            break;
+        }
+
+        case ProgramState::ResizingRod: {
+            if (gm->ResizeRod(worldPos)) {
+                gm->UnlockProgramState();
+                gm->ChangeProgramState(ProgramState::None);
+            }
+
+            break;
+        }
+
+        default:
+            break;
+    }
+
+}
 
 void CharacterController::SetupInputBindings() {
     PlayerController::SetupInputBindings();
@@ -139,3 +130,26 @@ void CharacterController::SetupInputBindings() {
     });
 
 }
+
+
+void CharacterController::MoveUp() {
+    GetPlayer()->AddLocalOffset(Vector2::Up() * moveSpeed);
+}
+void CharacterController::MoveDown() {
+    GetPlayer()->AddLocalOffset(-Vector2::Up() * moveSpeed);
+}
+void CharacterController::MoveLeft() {
+    GetPlayer()->AddLocalOffset(-Vector2::Right() * moveSpeed);
+}
+void CharacterController::MoveRight() {
+    GetPlayer()->AddLocalOffset(Vector2::Right() * moveSpeed);
+}
+
+void CharacterController::ZoomIn() {
+    GetCamera()->SetZoom( GetCamera()->GetZoom() + zoomSpeed );
+}
+void CharacterController::ZoomOut() {
+    GetCamera()->SetZoom( GetCamera()->GetZoom() - zoomSpeed );
+}
+
+

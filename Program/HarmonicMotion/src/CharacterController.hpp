@@ -19,6 +19,9 @@ private:
     float moveSpeed;
     float zoomSpeed;
 
+    void TogglePivotPlaceMode();
+    void ToggleRodPlaceMode();
+
     void MoveUp();
     void MoveDown();
     void MoveLeft();
@@ -27,7 +30,4 @@ private:
     void ZoomOut();
 
     void MouseClicked();
-
-    void TogglePivotPlaceMode();
-    void ToggleRodPlaceMode();
 };

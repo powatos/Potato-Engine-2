@@ -47,6 +47,14 @@ int main()
 
     world->Settings.enableDefaultWalls = true;
 
+
+    auto b = world->SpawnActor<Block>(Vector2(25,15));
+    b->SetSize({10,15});
+    b->SetVisibility(true);
+    b->SetZIndex(2);
+    b->SetSimulatingPhysics(true);
+    b->SetSize({0,15});
+
     /// PLAYER SETUP
     PlayerController* playerController = instance->GetPlayerController();
     Player* player = playerController->GetPlayer();

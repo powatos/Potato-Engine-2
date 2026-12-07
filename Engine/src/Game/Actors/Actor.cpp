@@ -13,6 +13,8 @@
 #include "Game/Actor.hpp"
 
 #include "Core/AssetManager.hpp"
+#include <utility>
+
 
 ARCHIVE_STATIC(Actor)
 
@@ -43,6 +45,38 @@ Actor::Actor()
     Visible = true;
 
 }
+
+// Actor::Actor(const Actor& other) {
+//     Position = other.Position;
+//     Velocity = other.Velocity;
+//     Forces = other.Forces;
+//     Size = other.Size;
+//
+//     Movability = other.Movability;
+//     CollisionResponse = other.CollisionResponse;
+//
+//     zIndex = other.zIndex;
+//
+//     Bounciness = other.Bounciness;
+//     Mass = other.Mass;
+//     Visible = other.Visible;
+//     SimulatePhysics = other.SimulatePhysics;
+//     UseAsymmetricGravity = other.UseAsymmetricGravity;
+//
+//     isInPlay = other.isInPlay;
+//
+//     transparency = other.transparency;
+//
+//
+// }
+// Actor& Actor::operator=(const Actor& other) {
+//     if (this != &other) {
+//         Actor _(other);
+//         swap_actor(_);
+//     }
+//
+//     return *this;
+// }
 
 void Actor::DispatchBeginPlay() {
     if (isInPlay) { return; }
@@ -199,6 +233,38 @@ void Actor::SetTransparency(float newTransparency) {
         LOG(LogType::WARNING, "Attempt to set transparency {}", newTransparency);
     }
 }
+
+// void Actor::swap_actor(Actor& other) noexcept {
+//     using std::swap;
+//
+//     swap(Position, other.Position);
+//     swap(Velocity, other.Velocity);
+//     swap(Forces, other.Forces);
+//     swap(Size, other.Size);
+//
+//     swap(Movability, other.Movability);
+//     swap(CollisionResponse, other.CollisionResponse);
+//
+//     swap(zIndex, other.zIndex);
+//
+//     swap(Bounciness, other.Bounciness);
+//     swap(Mass, other.Mass);
+//     swap(Visible, other.Visible);
+//     swap(SimulatePhysics, other.SimulatePhysics);
+//     swap(UseAsymmetricGravity, other.UseAsymmetricGravity);
+//
+//     swap(isInPlay, other.isInPlay);
+//
+//     swap(transparency, other.transparency);
+//     swap(bUseSimpleTexture, other.bUseSimpleTexture);
+//
+//     swap(simpleShape, other.simpleShape);
+//
+//     swap(simpleColor, other.simpleColor);
+//
+//     swap(simpleColorFill, other.simpleColorFill);
+// }
+
 
 #pragma endregion
 

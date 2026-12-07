@@ -10,6 +10,7 @@ enum class ProgramState : uint16_t
 
    PlacingPivot,
 
-   PlacingRod
+   PlacingRod,
+   ResizingRod
 
 };

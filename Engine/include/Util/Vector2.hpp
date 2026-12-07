@@ -36,7 +36,7 @@ struct Vector2
      * @brief addition of two vectors
      */
     inline Vector2 operator +(const Vector2& other) const {
-        return Vector2(x + other.x, y + other.y);
+        return {x + other.x, y + other.y};
     }
     /** @brief Adds to vector */
     inline void operator +=(const Vector2& other) {
@@ -47,7 +47,7 @@ struct Vector2
      * @brief subtraction of two vectors
      */
     inline Vector2 operator -(const Vector2& other) const {
-        return Vector2(x - other.x, y - other.y);
+        return {x - other.x, y - other.y};
     }
     /** @brief Subtracts from vector */
     inline void operator -=(const Vector2& other) {
@@ -58,14 +58,14 @@ struct Vector2
      * @brief amplification by a scalar
      */
     inline Vector2 operator *(float scalar) const {
-        return Vector2(x * scalar, y * scalar);
+        return {x * scalar, y * scalar};
     }
 
     /**
      * @brief hadamard product of two vectors
      */
     inline Vector2 operator *(const Vector2& other) const {
-        return Vector2(x*other.x, y*other.y);
+        return {x*other.x, y*other.y};
     }
 
     /** @brief Hadamard multiplies to vector */
@@ -78,33 +78,40 @@ struct Vector2
      * @brief division by a scalar
      */
     inline Vector2 operator /(float scalar) const {
-        return Vector2(x / scalar, y / scalar);
+        return {x / scalar, y / scalar};
     }
 
     /**
      * @brief hadamard quotient of two vectors
      */
     inline Vector2 operator /(const Vector2& other) const {
-        return Vector2(x / other.x, y / other.y);
+        return {x / other.x, y / other.y};
     }
 
     /** @brief Hadamard divides to vector (safe with zero division) */
-    inline Vector2 operator /=(const Vector2& other) {
-        return Vector2(other.x != 0.f ? x/other.x : 0.f, other.y != 0.f ? y/other.y : 0.f);
+    inline Vector2 operator /=(const Vector2& other) const {
+        return {other.x != 0.f ? x/other.x : 0.f, other.y != 0.f ? y/other.y : 0.f};
     }
 
     /**
      * @brief negation of vector
      */
     inline Vector2 operator -() const {
-        return Vector2(-x, -y);
+        return {-x, -y};
     }
+
+    /**
+     * @brief Checks if two vectors have equal components
+     */
+    inline bool operator==(const Vector2& vector2) const {
+        return x == vector2.x && y == vector2.y;
+    };
 
     /**
      * @brief swizzled vector (x,y)->(y,x)
      */
     inline Vector2 Swizzled() const {
-        return Vector2(y, x);
+        return {y, x};
     }
 
     /**
@@ -126,8 +133,8 @@ struct Vector2
      */
     inline Vector2 Normalized() const {
         float mag = Magnitude();
-        if (mag == 0.f) return Vector2(0.f, 0.f);
-        return Vector2(x / mag, y / mag);
+        if (mag == 0.f) return {0.f, 0.f};
+        return {x / mag, y / mag};
     }
 
     /**
@@ -157,10 +164,10 @@ struct Vector2
         const float sine = std::sin(rotation * PI/180);
         const float cosine = std::cos(rotation * PI/180);
 
-        return Vector2(
+        return {
             x * cosine - y * sine,
             x * sine + y * cosine
-        );
+        };
     }
 
     /**
@@ -183,6 +190,8 @@ struct Vector2
     inline std::string ToStringF() const {
         return std::format("({:.3f}, {:.3f})", x, y);
     }
+
+
 
 };
 

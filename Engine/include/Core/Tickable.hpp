@@ -21,8 +21,6 @@ class Tickable
     friend class TickManager;
 
 public:
-    Tickable(Tickable&&) noexcept = default;
-    Tickable& operator =(Tickable&&) noexcept = default;
 
 protected:
     Tickable(); // protected constructor lets ONLY derived classes call it
