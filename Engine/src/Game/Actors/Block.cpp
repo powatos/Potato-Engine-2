@@ -5,8 +5,8 @@
 ARCHIVE_STATIC(Block)
 
 Block::Block() {
-    SetSize(Vector2(20, 5));
-    SetMovability(ActorMovability::Static);
+    hitbox->Size = Vector2(20, 5);
+    hitbox->Movability = HitboxMovability::Static;
 
     SetUsingSimpleTexture(true);
 

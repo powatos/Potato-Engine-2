@@ -25,7 +25,7 @@ void DebugInfo::TickPostPhysics(float dt) {
     const GameInstance* inst = GameInstance::Get();
 
     PlayerController* plrCtrl = GameInstance::Get()->GetPlayerController();
-    Vector2 playerPos = plrCtrl->GetPlayer()->GetPosition();
+    Vector2 playerPos = plrCtrl->GetPlayer()->hitbox->Position;
 
     UIManager* uim = UIManager::Get();
 

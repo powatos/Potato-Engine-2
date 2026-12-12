@@ -12,10 +12,10 @@
 #include "Game/Raycast.hpp"
 
 Player::Player() {
-    SetSize(Vector2(2,2));
-    SetBounce(0.6f);
-    SetUseAsymmetricGravity(true);
-    SetSimulatingPhysics(true);
+    hitbox->Size = Vector2(2,2);
+    hitbox->Bounciness = 0.6f;
+    hitbox->UseAsymmetricGravity = true;
+    hitbox->SimulatePhysics = true;
 
     ResizeToTexture();
 

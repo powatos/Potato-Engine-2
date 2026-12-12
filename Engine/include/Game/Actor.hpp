@@ -1,6 +1,7 @@
 /** @file Actor.hpp */
 #pragma once
 
+#include "Hitbox.hpp"
 #include "Core/Archivable.hpp"
 #include "Core/Tickable.hpp"
 #include "Game/HitResult.hpp"
@@ -8,25 +9,6 @@
 #include "Util/Color.hpp"
 
 #include "Util/Vector2.hpp"
-
-/**
- * @brief Enum representing movability of an actor
- */
-enum class ActorMovability
-{
-    Movable, ///< @brief Physics can move actor 
-    Static ///< @brief Actor is physics-immovable
-};
-
-/**
- * @brief Enum representing collision response of an actor
- */
-enum class CollisionType
-{
-    Overlap, ///< @brief Actor generates hit events without collision correction
-    Block, ///< @brief Actor generates hit events with collision correction
-    None ///< @brief Actor doesn't collide nor generate hit events
-};
 
 /**
  * @brief Enum representing a simple actor shape
@@ -53,50 +35,23 @@ public:
      */
     Actor();
     // Note: only pointer member is texture, copying texture pointer is intended
-    Actor(const Actor& other) = default;
-    Actor& operator=(const Actor& other) = default;
+    Actor(const Actor& other);
+    Actor& operator=(const Actor& other);
 
     Actor(const Actor&& other) = delete;
     Actor& operator=(Actor&& other) = delete;
 
-    virtual ~Actor();
-    
-    Vector2 GetPosition() const; /**< @brief Gets position @returns Position */
-    void SetPosition(const Vector2& position); /**< @brief Sets position @param position Position to set */
-    void AddLocalOffset(const Vector2& offset); /**< @brief Adds to location vector @param offset Offset to add */
+    ~Actor() override;
 
-    Vector2 GetSize() const; /**< @brief Gets size @returns Size */
-    void SetSize(const Vector2& size); /**< @brief Sets size @param size Size to set */
+    Hitbox* hitbox{};
+
     void ResizeToTexture(); /**< @brief Resizes the actor to match the texture bounding box */
 
     bool isVisible() const; /**< @brief Checks if actor visible @returns true if visible */
     void SetVisibility(bool visibility); /**< @brief Sets visibility of actor @param visibility Visibility to set */
 
-    Vector2 GetVelocity() const; /**< @brief Gets velocity @returns Velocity */
-    void SetVelocity(const Vector2& velocity); /**< @brief Sets velocity @param velocity Velocity to set */
-    void AddImpulse(const Vector2& force); /**< @brief Adds impulse to velocity @param force Impulse to add */
-    
-    float GetMass() const; /**< @brief Gets mass @returns Mass */
-    void SetMass(float mass); /**< @brief Sets mass @param mass Mass to set */
-
-    bool isSimulatingPhysics() const; /**< @brief Checks if simulating physics @returns true if simulating physics */
-    void SetSimulatingPhysics(bool enabled); /**< @brief Sets physics simulation @param enabled Whether to simulate physics */
-
-    Vector2 GetForces() const; /**< @brief Gets forces applied to actor in current tick @returns Forces */
-    void AddForce(const Vector2& force); /**< @brief Adds force to actor @param force Force to add */
-    void ClearForces(); /**< @brief Clears all forces applied to actor */
-
-    bool IsUsingAsymmetricGravity() const; /**< @brief Checks if actor is using asymmetric gravity @returns true if using asymmetric gravity */
-    void SetUseAsymmetricGravity(bool useAsymmetricGravity); /**< @brief Sets whether actor should use asymmetric gravity @param useAsymmetricGravity Whether to use asymmetric gravity */
-
-    ActorMovability GetMovability() const; /**< @brief Gets movability @returns Movability */
-    void SetMovability(ActorMovability movability); /**< @brief Sets movability @param movability Movability to set */
-
-    CollisionType GetCollisionType() const; /**< @brief Gets collision type @returns Collision type */
-    void SetCollisionType(CollisionType collisionType); /**< @brief Sets collision type @param CollisionType Collision type to set */
-
-    float GetBounce() const; /**< @brief Gets bounce @returns Bounce */
-    void SetBounce(float bounce); /**< @brief Sets bounce @param bounce Bounce to set */
+    template<std::derived_from<Hitbox> T>
+    T* SetHitboxType();
 
     int GetZIndex() const; /**< @brief Gets ZIndex @returns ZIndex */
     void SetZIndex(int ZIndex); /**< @brief Sets ZIndex @param ZIndex ZIndex to set */
@@ -132,7 +87,7 @@ public:
 
     /**
      * @brief Simple shape texture for an actor
-     * @details The actor is displayed using the shape with a bounding box based on its @ref GetSize() "size" @see simpleColor
+     * @details The actor is displayed using the shape with a bounding box based on its @ref hitbox->Size "size" @see simpleColor
      * @note This is intended to render simple objects and debug with ease. For detailed textures, see @ref Texture "Texture"
      */
     SimpleShape simpleShape;
@@ -147,7 +102,7 @@ public:
      * @brief Simple color fill setting for an actor
      * @details If true and using simple shape, the actor is filled in with its color @see simpleShape @see simpleColor
      */
-    bool simpleColorFill;
+    bool simpleColorFill{};
 
 protected:
 
@@ -164,29 +119,19 @@ protected:
      */
     virtual void BeginPlay();
     
-    virtual void Tick(float dt) override;
+    void Tick(float dt) override;
 
     float transparency;
     Texture* ActorTexture;
-    bool bUseSimpleTexture;
+    bool bUseSimpleTexture{};
 
 private:
 
-    Vector2 Position;
-    Vector2 Velocity;
-    Vector2 Forces;
-    Vector2 Size;
-    
-    ActorMovability Movability;
-    CollisionType CollisionResponse;
 
     int zIndex;
 
-    float Bounciness;
-    float Mass;
     bool Visible;
-    bool SimulatePhysics;
-    bool UseAsymmetricGravity;
+
 
     bool isInPlay;
 
@@ -194,3 +139,10 @@ private:
     // void swap_actor(Actor& other) noexcept;
    
 };
+
+template<std::derived_from<Hitbox> T>
+T* Actor::SetHitboxType() {
+    delete hitbox;
+    hitbox = new T();
+    return hitbox;
+}

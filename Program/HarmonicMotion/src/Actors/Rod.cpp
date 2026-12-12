@@ -10,15 +10,15 @@ void Rod::Tick(float dt) {
 
     if (Head == nullptr || Object == nullptr) { return; }
 
-    if (GetPosition() != Head->GetPosition()) {
-        SetPosition(Head->GetPosition());
+    if (hitbox->Position != Head->hitbox->Position) {
+        hitbox->Position = Head->hitbox->Position;
     }
 
 }
 
 Rod::Rod() {
     Length = 10;
-    SetSize({Length, 0});
+    Size = {Length, 0};
 
     EndPoint = Vector2(Length, 0);
 

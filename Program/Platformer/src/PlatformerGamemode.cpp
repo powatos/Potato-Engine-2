@@ -22,7 +22,7 @@ void PlatformerGamemode::BeginPlay() {
     plat(80,25,20,25)
 
     auto j = platform(Vector2(45,55), Vector2(10,10));
-    j->SetCollisionType(CollisionType::None);
+    j->hitbox->CollisionResponse = CollisionType::None;
     j->simpleColor = Color(0x00, 0xff, 0x00, 100u);
 
     plat(0,40,20,5)
@@ -32,7 +32,7 @@ void PlatformerGamemode::BeginPlay() {
     plat(80, 85, 20, 1)
 
     auto f = platform(Vector2(85,100), Vector2(15,15));
-    f->SetCollisionType(CollisionType::None);
+    f->hitbox->CollisionResponse = CollisionType::None;
     f->simpleColor = Color(0x00, 0x00, 0xff, 0xff);
 
 }
@@ -40,7 +40,7 @@ void PlatformerGamemode::BeginPlay() {
 Block* PlatformerGamemode::platform(const Vector2& pos, const Vector2& size) {
     World* world = GameInstance::Get()->GetWorld();
     auto b = world->SpawnActor<Block>(pos);
-    b->SetSize(size);
+    b->hitbox->Size = size;
     b->SetUsingSimpleTexture(true);
     b->simpleColor = Color::BLACK();
     b->simpleColorFill = true;

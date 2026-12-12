@@ -127,7 +127,7 @@ ActorClass* World::SpawnActor() {
 template<std::derived_from<Actor> ActorClass>
 ActorClass* World::SpawnActor(const Vector2& SpawnPosition) {
     ActorClass* actor = SpawnActor<ActorClass>();
-    actor->SetPosition(SpawnPosition);
+    actor->hitbox->Position = SpawnPosition;
 
     return actor;
 }

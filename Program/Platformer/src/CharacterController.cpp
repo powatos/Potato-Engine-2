@@ -23,7 +23,7 @@ void CharacterController::SetupInputBindings() {
 void CharacterController::BeginPlay() {
     PlayerController::BeginPlay();
 
-    GetCamera()->SetPosition(Vector2(-50,105));
+    GetCamera()->hitbox->Position(Vector2(-50,105));
     GetCamera()->SetViewHeight(110);
 
 }

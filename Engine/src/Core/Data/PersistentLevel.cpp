@@ -82,7 +82,7 @@ bool PersistentLevel::LoadStaticActors() {
             }
 
             if (Actor* addedActor = world->AddToPool(dynamic_cast<Actor*>(obj))) {
-                addedActor->SetPosition(Position);
+                addedActor->hitbox->Position = Position;
             } else {
                 allSuccessful = false;
                 LOG(LogType::WARNING, "Failed to load static actor when adding to actor pool: {} - skipped loading", ClassID);

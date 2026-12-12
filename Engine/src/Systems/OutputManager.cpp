@@ -97,17 +97,17 @@ void OutputManager::DrawLevel() {
 
         if (!actor->isVisible()) { continue; }
 
-        const Vector2 actorPos = actor->GetPosition();
-        const Vector2 actorSize = actor->GetSize();
+        const Vector2 actorPos = actor->hitbox->Position;
+        const Vector2 actorSize = actor->hitbox->Size;
         // const float rot = actor->GetTexture().GetRotation();
 
         if (!GameplayHelper::IsActorOverlapping(actor, camera)) { continue; }
 
         // position offset relative to camera AND screen AND scaled to resolution
-        const Vector2 ScaleFactor = Vector2( screenResolution / camera->GetSize() );
+        const Vector2 ScaleFactor = Vector2( screenResolution / camera->hitbox->Size );
         const Vector2 screenVector =  Vector2(
-            (actorPos.x - camera->GetPosition().x),
-            (camera->GetPosition().y - actorPos.y)
+            (actorPos.x - camera->hitbox->Position.x),
+            (camera->hitbox->Position.y - actorPos.y)
         ) * ScaleFactor;
 
         // const float sine = std::sin(rot * PI/180.0);
@@ -182,10 +182,10 @@ void OutputManager::DrawDebugObjects() {
         const Camera* camera = GameInstance::Get()->GetPlayerController()->GetCamera();
         const Vector2 pos = obj->position;
 
-        const Vector2 ScaleFactor = Vector2( screenResolution / camera->GetSize() );
+        const Vector2 ScaleFactor = Vector2( screenResolution / camera->hitbox->Size );
         const Vector2 screenVector =  Vector2(
-            (pos.x - camera->GetPosition().x),
-            (camera->GetPosition().y - pos.y)
+            (pos.x - camera->hitbox->Position.x),
+            (camera->hitbox->Position.y - pos.y)
         ) * ScaleFactor;
 
         SDL_SetRenderDrawColor(renderer, obj->color.R, obj->color.G, obj->color.B, obj->color.A);
@@ -198,8 +198,8 @@ void OutputManager::DrawDebugObjects() {
 
             const Vector2 endpoint = pos + l->line;
             const Vector2 endpointScreenVector = Vector2(
-                (endpoint.x - camera->GetPosition().x),
-                (camera->GetPosition().y - endpoint.y)
+                (endpoint.x - camera->hitbox->Position.x),
+                (camera->hitbox->Position.y - endpoint.y)
             ) * ScaleFactor;
 
             SDL_RenderLine(renderer,

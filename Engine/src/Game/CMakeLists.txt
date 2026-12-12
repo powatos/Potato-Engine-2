@@ -8,6 +8,7 @@ target_sources(PotatoEngine2 PRIVATE
 
 	Control/PlayerController.cpp
 
+	World/Hitbox.cpp
 	World/HitResult.cpp
 	World/Raycast.cpp
 	World/World.cpp

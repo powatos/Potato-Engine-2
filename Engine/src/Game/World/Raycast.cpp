@@ -37,7 +37,7 @@ void Raycast::Cast(HitResult& outHit) {
     outHit.ray_param = FLT_MAX;
     
     for (Actor* actor : world->GetAllActors()) {
-        if (actor->GetCollisionType() == CollisionType::None) { continue; }
+        if (actor->hitbox->CollisionResponse == CollisionType::None) { continue; }
 
         switch ( Settings.OverrideActorsType ) {
             case RaycastOverrideType::Exclude:
@@ -78,8 +78,8 @@ void Raycast::Cast(HitResult& outHit) {
 void Raycast::ComputeRaycast(Actor* actor, HitResult& outHit) {
     outHit.hitActor = nullptr;
 
-    const Vector2 actorPos = actor->GetPosition();
-    const Vector2 boxMax = actorPos + actor->GetSize() * Vector2(1.f,-1.f);
+    const Vector2 actorPos = actor->hitbox->Position;
+    const Vector2 boxMax = actorPos + actor->hitbox->Size * Vector2(1.f,-1.f);
 
     Vector2 normal;
     

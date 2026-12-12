@@ -13,7 +13,7 @@
 SET_DEFAULT_SUBCLASS(Player, PlatformPlayer)
 
 PlatformPlayer::PlatformPlayer() {
-    SetBounce(1.f);
+    hitbox->Bounciness = 1.f;
 
     SetUsingSimpleTexture(false);
     Texture* tex = AssetManager::Get()->GetAsset<Texture>("Capsule.bmp");
@@ -21,9 +21,9 @@ PlatformPlayer::PlatformPlayer() {
     SetTexture(tex);
     ResizeToTexture();
 
-    SetUseAsymmetricGravity(true);
+    hitbox->UseAsymmetricGravity = true;
 
-    SetSize(Vector2(5, 10));
+    Size = Vector2(5, 10);
     SetZIndex(5);
 }
 

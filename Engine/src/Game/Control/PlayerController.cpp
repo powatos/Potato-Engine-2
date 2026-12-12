@@ -41,21 +41,21 @@ void PlayerController::Tick(float dt) {
     if (CameraFollowsPlayer) { /// Camera follow logic
         if (ActivePlayer == nullptr) { return; }
         World* world = GameInstance::Get()->GetWorld();
-        const Vector2 playerPos = ActivePlayer->GetPosition();
-        const Vector2 cameraSize = ActiveCamera->GetSize();
+        const Vector2 playerPos = ActivePlayer->hitbox->Position;
+        const Vector2 cameraSize = ActiveCamera->hitbox->Size;
 
         Vector2 newCamPos;
 
         newCamPos.x = playerPos.x - cameraSize.x / 2;
         newCamPos.y = playerPos.y + cameraSize.y / 2;
 
-        // newCamPos.x = std::clamp(newCamPos.x, 0.f, world->Settings.Size.x - ActiveCamera->GetSize().x);
-        // newCamPos.y = std::clamp(newCamPos.y, ActiveCamera->GetSize().y, world->Settings.Size.y);
+        // newCamPos.x = std::clamp(newCamPos.x, 0.f, world->Settings.Size.x - ActiveCamera->hitbox->GetSize().x);
+        // newCamPos.y = std::clamp(newCamPos.y, ActiveCamera->hitbox->GetSize().y, world->Settings.Size.y);
 
-        ActiveCamera->SetPosition(newCamPos + CameraOffset);
+        ActiveCamera->hitbox->Position = newCamPos + CameraOffset;
     }
     
-    ActivePlayer->AddForce(playerMoveVec * TargetMovementVelocity);
+    ActivePlayer->hitbox->AddForce(playerMoveVec * TargetMovementVelocity);
 }
 
 void PlayerController::AssignPlayer(Player* player) {
@@ -91,7 +91,7 @@ void PlayerController::SetupInputBindings() {
 void PlayerController::sMvL() { playerMoveVec.x = -1; }
 void PlayerController::sMvR() { playerMoveVec.x =  1; }
 
-void PlayerController::jump() { ActivePlayer->AddImpulse(Vector2(0, JumpForce)); }
+void PlayerController::jump() { ActivePlayer->hitbox->AddImpulse(Vector2(0, JumpForce)); }
 
 void PlayerController::eMvL() { playerMoveVec.x = 0; }
 void PlayerController::eMvR() { playerMoveVec.x = 0; }

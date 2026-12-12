@@ -133,16 +133,16 @@ void CharacterController::SetupInputBindings() {
 
 
 void CharacterController::MoveUp() {
-    GetPlayer()->AddLocalOffset(Vector2::Up() * moveSpeed);
+    GetPlayer()->hitbox->AddLocalOffset(Vector2::Up() * moveSpeed);
 }
 void CharacterController::MoveDown() {
-    GetPlayer()->AddLocalOffset(-Vector2::Up() * moveSpeed);
+    GetPlayer()->hitbox->AddLocalOffset(-Vector2::Up() * moveSpeed);
 }
 void CharacterController::MoveLeft() {
-    GetPlayer()->AddLocalOffset(-Vector2::Right() * moveSpeed);
+    GetPlayer()->hitbox->AddLocalOffset(-Vector2::Right() * moveSpeed);
 }
 void CharacterController::MoveRight() {
-    GetPlayer()->AddLocalOffset(Vector2::Right() * moveSpeed);
+    GetPlayer()->hitbox->AddLocalOffset(Vector2::Right() * moveSpeed);
 }
 
 void CharacterController::ZoomIn() {

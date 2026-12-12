@@ -42,7 +42,7 @@ Pivot* HarmonicGM::PlacePivot(const Vector2& worldPos) const {
     World* world = instance->GetWorld();
 
     auto p = world->SpawnActor<Pivot>(worldPos);
-    p->AddLocalOffset(p->GetSize() * Vector2(-.5,.5));
+    p->hitbox->AddLocalOffset(p->hitbox->Size * Vector2(-.5,.5));
 
     if (GameplayHelper::GetOverlappingActors(p).size() > 2) {
         world->DestroyActor(p);
@@ -73,8 +73,8 @@ Rod* HarmonicGM::PlaceRod(const Vector2& worldPos) const {
         return nullptr;
     }
 
-    auto r = world->SpawnActor<Rod>(targetPivot->GetPosition());
-    r->AddLocalOffset(Vector2(0.5 * flashingPivot->GetSize().x , (r->GetSize().y - flashingPivot->GetSize().y) / 2));
+    auto r = world->SpawnActor<Rod>(targetPivot->hitbox->Position);
+    r->hitbox->AddLocalOffset(Vector2(0.5 * flashingPivot->hitbox->Size.x , (r->hitbox->Size.y - flashingPivot->hitbox->Size.y) / 2));
     r->Head = targetPivot;
 
     return r;
@@ -121,7 +121,7 @@ void HarmonicGM::Tick(float dt) {
                 PotatoEngine::GetInputController()->GetMousePosition(),
                 instance->GetPlayerController()->GetCamera()
             );
-            flashingPivot->SetPosition(mouseWorldPos + flashingPivot->GetSize() * Vector2(-.5,.5));
+            flashingPivot->hitbox->Position = mouseWorldPos + flashingPivot->hitbox->Size * Vector2(-.5,.5);
 
             flashingPivot->SetVisibility(true);
             break;

@@ -8,8 +8,8 @@
 Camera::Camera() {
     SetVisibility(false);
 
-    SetSimulatingPhysics(false);
-    SetCollisionType(CollisionType::None);
+    hitbox->SimulatePhysics = false;
+    hitbox->CollisionResponse = CollisionType::None;
 
     SetUsingSimpleTexture(true);
     simpleColor = Color::BLANK();
@@ -45,6 +45,6 @@ void Camera::TickPostUpdate(float dt) {
 
     const float aspectRatio = windowController->GetScreenResolution().x / windowController->GetScreenResolution().y;
     const float renderHeight = ViewHeight / Zoom;
-    SetSize(Vector2(renderHeight * aspectRatio, renderHeight));
+    hitbox->Size = Vector2(renderHeight * aspectRatio, renderHeight);
 
 }

@@ -13,7 +13,7 @@
 SET_DEFAULT_SUBCLASS(Player, PlatformPlayer)
 
 PlatformPlayer::PlatformPlayer() : downraycast(Raycast()) {
-    SetBounce(1.f);
+    hitbox->Bounciness = 1.f;
 
     SetUsingSimpleTexture(false);
 
@@ -21,7 +21,7 @@ PlatformPlayer::PlatformPlayer() : downraycast(Raycast()) {
     tex->SetKeyColor(Color(0xff'ff'00'ff));
     SetTexture(tex);
 
-    SetSize(Vector2(5, 10));
+    hitbox->Size = Vector2(5, 10);
 
     SetZIndex(5);
 }
@@ -38,20 +38,20 @@ void PlatformPlayer::BeginPlay() {
 void PlatformPlayer::Tick(float dt) {
 
     // DebugObjects::Circle(
-    //     GetPosition(),
+    //     (),
     //     10,
     //     1
     // );
 
     // HitResult hit;
-    // downraycast.origin = GetPosition() - Vector2::Up();
+    // downraycast.origin = () - Vector2::Up();
     // downraycast.Cast(hit);
     //
     // if (hit.hitActor) {
-    //     LOG(LogType::DEBUG, "{}", hit.hitActor->GetSize().ToString());
+    //     LOG(LogType::DEBUG, "{}", hit.hitActor->Size.ToString());
     // }
 
-    // LOG(LogType::DEBUG, "{}", GetPosition().ToStringF());
+    // LOG(LogType::DEBUG, "{}", ().ToStringF());
 }
 
 void PlatformPlayer::OnHit(const HitResult& hitResult) {

@@ -24,8 +24,8 @@ void PhysicsManager::Internal_TickPhysics(float dt) {
     for (Actor* actor : actorPool) {
         if (actor == nullptr) { continue; }
 
-        if (!actor->isSimulatingPhysics()) { continue; }
-        if (actor->GetMovability() == ActorMovability::Static) { continue; }
+        if (!actor->hitbox->SimulatePhysics) { continue; }
+        if (actor->hitbox->Movability == HitboxMovability::Static) { continue; }
 
         UpdateActorVelocity(actor, dt);
     }
@@ -43,24 +43,24 @@ void PhysicsManager::Internal_TickPhysics(float dt) {
     };
 
     for (Actor* a : actorPool) {
-        if (a->GetCollisionType() == CollisionType::None) { continue; }
+        if (a->hitbox->CollisionResponse == CollisionType::None) { continue; }
 
         for (Actor* b : actorPool) {
             if (a >= b) { continue; } // pointer trick to avoid checking pairs twice and against self
-            if (b->GetCollisionType() == CollisionType::None) { continue; }
+            if (b->hitbox->CollisionResponse == CollisionType::None) { continue; }
 
-            const Vector2 aPos = a->GetPosition();
-            const Vector2 bPos = b->GetPosition();
-            const Vector2 relativeDisplacement = (a->GetVelocity() - b->GetVelocity()) * dt;
+            const Vector2 aPos = a->hitbox->Position;
+            const Vector2 bPos = b->hitbox->Position;
+            const Vector2 relativeDisplacement = (a->hitbox->Velocity - b->hitbox->Velocity) * dt;
 
             // broadphase check against actors farther than 10'000.f + (displacement) units
             const float broadphaseRadius = 10'000.f + relativeDisplacement.Magnitude();
             if (aPos.SquaredDistance(bPos) >= broadphaseRadius * broadphaseRadius) { continue; }
 
-            const SweepResult sweep = SweptAABB(aPos, bPos, a->GetSize(), b->GetSize(), relativeDisplacement);
+            const SweepResult sweep = SweptAABB(aPos, bPos, a->hitbox->Size, b->hitbox->Size, relativeDisplacement);
             if (!sweep.collided) { continue; }
 
-            const bool bothBlocking = (a->GetCollisionType() == CollisionType::Block) && (b->GetCollisionType() == CollisionType::Block);
+            const bool bothBlocking = (a->hitbox->CollisionResponse == CollisionType::Block) && (b->hitbox->CollisionResponse == CollisionType::Block);
             const bool isAxisX = sweep.normal.x != 0.f;
 
             pendingContacts.push_back({a, b, sweep.toi, sweep.normal, sweep.overlap, isAxisX, bothBlocking});
@@ -69,7 +69,7 @@ void PhysicsManager::Internal_TickPhysics(float dt) {
 
                 bool skipClamp = false;
                 if (sweep.toi <= 0.f) {
-                    const float normalVel = (a->GetVelocity() - b->GetVelocity()).Dot(sweep.normal);
+                    const float normalVel = (a->hitbox->Velocity - b->hitbox->Velocity).Dot(sweep.normal);
                     skipClamp = (normalVel > 0.f);
                 }
 
@@ -89,7 +89,7 @@ void PhysicsManager::Internal_TickPhysics(float dt) {
     };
 
     auto getAxisTOI = [&](Actor* actor, bool isAxisX) -> float {
-        if (actor->GetMovability() == ActorMovability::Static || !actor->isSimulatingPhysics()) {
+        if (actor->hitbox->Movability == HitboxMovability::Static || !actor->hitbox->SimulatePhysics) {
             return std::numeric_limits<float>::infinity();
         }
         return GetAxisTOI(actor, isAxisX);
@@ -97,20 +97,20 @@ void PhysicsManager::Internal_TickPhysics(float dt) {
     };
 
     auto OwnStoppingAxisTOI = [&](Actor* actor, bool axisIsX) -> float {
-        if (actor->GetMovability() == ActorMovability::Static || !actor->isSimulatingPhysics()) {
+        if (actor->hitbox->Movability == HitboxMovability::Static || !actor->hitbox->SimulatePhysics) {
             return std::numeric_limits<float>::infinity();
         }
         return GetAxisTOI(actor, axisIsX);
     };
 
     for (Actor* actor : actorPool) {
-        if (!actor->isSimulatingPhysics()) { continue; }
-        if (actor->GetMovability() == ActorMovability::Static) { continue; }
+        if (!actor->hitbox->SimulatePhysics) { continue; }
+        if (actor->hitbox->Movability == HitboxMovability::Static) { continue; }
 
         auto it = nearestAxisTOI.find(actor);
         const AxisTOI toi = (it != nearestAxisTOI.end()) ? it->second : AxisTOI{};
-        const Vector2 vel = actor->GetVelocity();
-        actor->AddLocalOffset(Vector2(vel.x * toi.x, vel.y * toi.y) * dt);
+        const Vector2 vel = actor->hitbox->Velocity;
+        actor->hitbox->AddLocalOffset(Vector2(vel.x * toi.x, vel.y * toi.y) * dt);
     }
 
     for (const SweepPair& contact : pendingContacts) {
@@ -127,10 +127,10 @@ void PhysicsManager::Internal_TickPhysics(float dt) {
             ApplyRestitutionImpulse(contact.a, contact.b, contact.normal);
         }
 
-        const Vector2 aPos = contact.a->GetPosition();
-        const Vector2 bPos = contact.b->GetPosition();
-        const Vector2 aSize = contact.a->GetSize();
-        const Vector2 bSize = contact.b->GetSize();
+        const Vector2 aPos = contact.a->hitbox->Position;
+        const Vector2 bPos = contact.b->hitbox->Position;
+        const Vector2 aSize = contact.a->hitbox->Size;
+        const Vector2 bSize = contact.b->hitbox->Size;
 
         HitResult hitResult;
         hitResult.distance = 0.f;
@@ -158,20 +158,20 @@ void PhysicsManager::UpdateActorVelocity(Actor* actor, float dt) {
 
     if (actor == nullptr) { return; }
 
-    Vector2 forces = actor->GetForces();
+    Vector2 forces = actor->hitbox->Forces;
     if (Settings.doGravity) {
-        if (actor->IsUsingAsymmetricGravity() && actor->GetVelocity().Dot(Vector2::Up()) > 0.f) {
+        if (actor->hitbox->UseAsymmetricGravity && actor->hitbox->Velocity.Dot(Vector2::Up()) > 0.f) {
             forces += Vector2(0, -Settings.upGravity);
         } else {
             forces += Vector2(0, -Settings.downGravity);
         }
     }
 
-    const Vector2 acceleration = forces / actor->GetMass();
+    const Vector2 acceleration = forces / actor->hitbox->Mass;
     const Vector2 dVelocity = acceleration * dt;
 
-    actor->AddImpulse(dVelocity);
-    actor->ClearForces();
+    actor->hitbox->AddImpulse(dVelocity);
+    actor->hitbox->ClearForces();
 }
 
 PhysicsManager::SweepResult PhysicsManager::SweptAABB(
@@ -258,23 +258,23 @@ PhysicsManager::SweepResult PhysicsManager::SweptAABB(
 void PhysicsManager::ApplyRestitutionImpulse(Actor* a, Actor* b, const Vector2& normal) {
     const World::WorldSettings& Settings = GameInstance::Get()->GetWorld()->Settings;
 
-    const float aInvMass = a->GetMovability() == ActorMovability::Static ? 0.f : (1.f / a->GetMass());
-    const float bInvMass = b->GetMovability() == ActorMovability::Static ? 0.f : (1.f / b->GetMass());
+    const float aInvMass = a->hitbox->Movability == HitboxMovability::Static ? 0.f : (1.f / a->hitbox->Mass);
+    const float bInvMass = b->hitbox->Movability == HitboxMovability::Static ? 0.f : (1.f / b->hitbox->Mass);
     const float totalInvMass = aInvMass + bInvMass;
     if (totalInvMass <= 0.f) { return; }
 
-    const Vector2 relativeVel = a->GetVelocity() - b->GetVelocity() ;
+    const Vector2 relativeVel = a->hitbox->Velocity - b->hitbox->Velocity ;
     const float normalVel = relativeVel.Dot(normal);
     if (normalVel >= 0.f) { return; }
 
-    float restitution = a->GetBounce() * b->GetBounce();
+    float restitution = a->hitbox->Bounciness * b->hitbox->Bounciness;
     if (std::abs(normalVel) < Settings.bounceThreshold) { restitution = 0.f; }
     
     const float impulseMag = -(1.f + restitution) * normalVel / totalInvMass;
     const Vector2 impulse = normal * impulseMag;
 
-    a->AddImpulse(impulse * aInvMass);
-    b->AddImpulse(-impulse * bInvMass);
+    a->hitbox->AddImpulse(impulse * aInvMass);
+    b->hitbox->AddImpulse(-impulse * bInvMass);
 }
 
 void PhysicsManager::ApplyPenetrationCorrection(Actor* a, Actor* b, const Vector2& normal, float penetration) {
@@ -285,13 +285,13 @@ void PhysicsManager::ApplyPenetrationCorrection(Actor* a, Actor* b, const Vector
 
     const Vector2 correctionVector = normal * seperationAmount;
 
-    const float aInvMass = a->GetMovability() == ActorMovability::Static ? 0.f : (1.f / a->GetMass());
-    const float bInvMass = b->GetMovability() == ActorMovability::Static ? 0.f : (1.f / b->GetMass());
+    const float aInvMass = a->hitbox->Movability == HitboxMovability::Static ? 0.f : (1.f / a->hitbox->Mass);
+    const float bInvMass = b->hitbox->Movability == HitboxMovability::Static ? 0.f : (1.f / b->hitbox->Mass);
     const float totalInvMass = aInvMass + bInvMass;
     if (totalInvMass <= 0.f) { return; }
 
-    a->AddLocalOffset(correctionVector * (aInvMass / totalInvMass));
-    b->AddLocalOffset(-correctionVector * (bInvMass / totalInvMass));
+    a->hitbox->AddLocalOffset(correctionVector * (aInvMass / totalInvMass));
+    b->hitbox->AddLocalOffset(-correctionVector * (bInvMass / totalInvMass));
 }
 
 void PhysicsManager::Resolve() noexcept {

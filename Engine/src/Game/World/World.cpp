@@ -65,17 +65,17 @@ void World::ResizeWalls() {
      */
     const int wallWidth = Settings.defaultWallThickness;
 
-    wallB->SetPosition(Vector2(-wallWidth, 0));
-    wallB->SetSize(Vector2(Settings.Size.x + 2*wallWidth, wallWidth));
+    wallB->hitbox->Position = Vector2(-wallWidth, 0);
+    wallB->hitbox->Size = Vector2(Settings.Size.x + 2*wallWidth, wallWidth);
 
-    wallL->SetPosition(Vector2(-wallWidth, Settings.Size.y));
-    wallL->SetSize(Vector2(wallWidth, Settings.Size.y));
+    wallL->hitbox->Position = Vector2(-wallWidth, Settings.Size.y);
+    wallL->hitbox->Size = Vector2(wallWidth, Settings.Size.y);
 
-    wallR->SetPosition(Vector2(Settings.Size.x, Settings.Size.y));
-    wallR->SetSize(Vector2(wallWidth, Settings.Size.y));
+    wallR->hitbox->Position = Vector2(Settings.Size.x, Settings.Size.y);
+    wallR->hitbox->Size = Vector2(wallWidth, Settings.Size.y);
 
-    wallU->SetPosition(Vector2(-wallWidth, Settings.Size.y + wallWidth));
-    wallU->SetSize(Vector2(Settings.Size.x + 2*wallWidth, wallWidth));
+    wallU->hitbox->Position = Vector2(-wallWidth, Settings.Size.y + wallWidth);
+    wallU->hitbox->Size = Vector2(Settings.Size.x + 2*wallWidth, wallWidth);
 
 }
 

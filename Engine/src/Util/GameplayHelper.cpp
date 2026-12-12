@@ -21,11 +21,11 @@ Vector2 GameplayHelper::GetAbsoluteScreenVectorPos(const UIVector& UIVecPos) {
 Vector2 GameplayHelper::CastScreenToWorldVec(const Vector2& screenPos, const Camera* camera) {
 
     const auto screenRes = PotatoEngine::GetWindowController()->GetScreenResolution();
-    const auto scaledRes = (screenPos * camera->GetSize() ) / screenRes;
+    const auto scaledRes = (screenPos * camera->hitbox->Size ) / screenRes;
 
     const auto res = Vector2 {
-        scaledRes.x + camera->GetPosition().x,
-        camera->GetPosition().y - scaledRes.y
+        scaledRes.x + camera->hitbox->Position.x,
+        camera->hitbox->Position.y - scaledRes.y
     };
 
     return res;
@@ -44,13 +44,13 @@ Vector2 GameplayHelper::VecToScreenVec(const Vector2& worldPos) {
 }
 
 std::vector<Actor*> GameplayHelper::GetOverlappingActors(const Actor* actor, bool ignoreNoncolliding) {
-    if (ignoreNoncolliding && actor->GetCollisionType() == CollisionType::None) { return {}; }
+    if (ignoreNoncolliding && actor->hitbox->CollisionResponse == CollisionType::None) { return {}; }
 
     std::vector<Actor*> result{};
 
     std::ranges::copy_if(GameInstance::Get()->GetWorld()->GetAllActors(), std::back_inserter(result),
         [&actor, &ignoreNoncolliding](const auto& otherActor) -> bool {
-            if (ignoreNoncolliding && otherActor->GetCollisionType() == CollisionType::None) { return false; }
+            if (ignoreNoncolliding && otherActor->hitbox->CollisionResponse == CollisionType::None) { return false; }
 
             return actor != otherActor && IsActorOverlapping(actor, otherActor);
         }
@@ -64,10 +64,10 @@ std::vector<Actor*> GameplayHelper::GetOverlappingActors(const Vector2& point, b
 
     std::ranges::copy_if(GameInstance::Get()->GetWorld()->GetAllActors(), std::back_inserter(result),
         [&point, &ignoreNoncolliding](const auto& actor) -> bool {
-            if (ignoreNoncolliding && actor->GetCollisionType() == CollisionType::None) { return false; }
+            if (ignoreNoncolliding && actor->hitbox->CollisionResponse == CollisionType::None) { return false; }
 
-            const Vector2 p = actor->GetPosition();
-            const Vector2 s = actor->GetSize();
+            const Vector2 p = actor->hitbox->Position;
+            const Vector2 s = actor->hitbox->Size;
 
             return
                 point.x >= p.x &&
@@ -84,12 +84,12 @@ std::vector<Actor*> GameplayHelper::GetOverlappingActors(const Vector2& point, b
 
 bool GameplayHelper::IsActorOverlapping(const Actor* actor1, const Actor* actor2, bool ignoreNoncolliding) {
     if (actor1 == actor2) { return true; }
-    if (ignoreNoncolliding && (actor1->GetCollisionType() == CollisionType::None || actor2->GetCollisionType() == CollisionType::None)) { return false; }
+    if (ignoreNoncolliding && (actor1->hitbox->CollisionResponse == CollisionType::None || actor2->hitbox->CollisionResponse == CollisionType::None)) { return false; }
 
-    const Vector2 a1Pos = actor1->GetPosition();
-    const Vector2 a1Siz = actor1->GetSize();
-    const Vector2 a2Pos = actor2->GetPosition();
-    const Vector2 a2Siz = actor2->GetSize();
+    const Vector2 a1Pos = actor1->hitbox->Position;
+    const Vector2 a1Siz = actor1->hitbox->Size;
+    const Vector2 a2Pos = actor2->hitbox->Position;
+    const Vector2 a2Siz = actor2->hitbox->Size;
 
     return 
         a1Pos.x < a2Pos.x + a2Siz.x &&  // a1 left < a2 right

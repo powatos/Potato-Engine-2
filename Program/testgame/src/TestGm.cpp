@@ -59,15 +59,15 @@ void PlatformerGamemode::randomTerrain() {
 
         Block* terrain = world->SpawnActor<Block>();
 
-        terrain->SetSize(Vector2(width, height));
-        terrain->SetPosition(Vector2(
+        terrain->hitbox->Size = Vector2(width, height);
+        terrain->hitbox->Position = Vector2(
             currentLength,
             height
-        ));
+        );
 
-        terrain->SetSimulatingPhysics(true);
-        terrain->SetCollisionType(CollisionType::Block);
-        terrain->SetMovability(ActorMovability::Static);
+        terrain->hitbox->SimulatePhysics = true;
+        terrain->hitbox->CollisionResponse = CollisionType::Block;
+        terrain->hitbox->Movability = HitboxMovability::Static;
         terrain->SetUsingSimpleTexture(true);
         terrain->simpleColorFill = true;
         terrain->simpleColor = swapColor ? Color::GREEN() : Color::BLUE();
@@ -87,15 +87,15 @@ void PlatformerGamemode::randomTerrain() {
 
         Block* terrain = world->SpawnActor<Block>();
 
-        terrain->SetSize(Vector2(width, height));
-        terrain->SetPosition(Vector2(
+        terrain->hitbox->Size = Vector2(width, height);
+        terrain->hitbox->Position = Vector2(
             currentLength,
             height
-        ));
+        );
 
-        terrain->SetSimulatingPhysics(true);
-        terrain->SetCollisionType(CollisionType::None);
-        terrain->SetMovability(ActorMovability::Static);
+        terrain->hitbox->SimulatePhysics = true;
+        terrain->hitbox->CollisionResponse = CollisionType::None;
+        terrain->hitbox->Movability = HitboxMovability::Static;
         terrain->SetUsingSimpleTexture(true);
         terrain->simpleColorFill = true;
         terrain->simpleColor = Color(0xff'22'8B'22);
@@ -145,12 +145,12 @@ void PlatformerGamemode::work() {
 
             float out = GameplayUtil::PerlinNoise(pos, 0.1);
 
-            b->SetPosition(pos + startPos);
-            b->SetSize(Vector2(res,res));
-            b->SetSimulatingPhysics(true);
-            b->SetCollisionType(CollisionType::Block);
-            b->SetMovability(ActorMovability::Movable);
-            b->SetMass(0.1);
+            b->hitbox->Position = pos + startPos;
+            b->hitbox->Size = Vector2(res,res);
+            b->hitbox->SimulatePhysics = true;
+            b->hitbox->CollisionResponse = CollisionType::Block;
+            b->hitbox->Movability = HitboxMovability::Movable;
+            b->hitbox->Mass = 0.1;
             b->SetUsingSimpleTexture(true);
             b->simpleColorFill = true;
             b->simpleColor = Color(

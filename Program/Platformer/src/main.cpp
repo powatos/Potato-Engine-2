@@ -47,7 +47,7 @@ int main()
     /// PLAYER SETUP
     PlayerController* playerController = instance->GetPlayerController();
     Player* player = playerController->GetPlayer();
-    player->SetPosition(Vector2(0,10));
+    player->hitbox->Position = Vector2(0,10);
 
     /// UI SETUP
     UIManager* uim = UIManager::Get();
