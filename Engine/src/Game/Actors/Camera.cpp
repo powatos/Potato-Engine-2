@@ -8,7 +8,7 @@
 Camera::Camera() {
     SetVisibility(false);
 
-    hitbox->SimulatePhysics = false;
+    hitbox->SimulateGravity = false;
     hitbox->CollisionResponse = CollisionType::None;
 
     SetUsingSimpleTexture(true);

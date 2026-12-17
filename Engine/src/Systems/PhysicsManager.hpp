@@ -1,6 +1,8 @@
 /** @file PhysicsManager.hpp */
 #pragma once
 
+#include <vector>
+
 #include "Core/Singleton.hpp"
 #include "Core/EngineSubsystem.hpp"
 #include "Core/Tickable.hpp"
@@ -14,42 +16,52 @@ class PhysicsManager : public EngineSubsystem<PhysicsManager>, public Tickable
     ENGINE_SUBSYSTEM(PhysicsManager)
 
 public:
-    virtual void Resolve() noexcept override;
+    void Resolve() noexcept override;
 
 protected:
     PhysicsManager();
     ~PhysicsManager();
 
-    virtual void Internal_TickPhysics(float dt) override;
+    void Internal_TickPhysics(float dt) override;
 
 private:
-    struct SweepResult
+    struct ContactManifold
     {
-        bool collided = false;
-        float toi = 1.f;
-        Vector2 normal;
-        Vector2 overlap;
-    };
-    struct SweepPair
-    {
-        Actor* a;
-        Actor* b;
-        float toi;
-        Vector2 normal;
-        Vector2 overlap;
-        bool isAxisX;
-        bool bothBlocking;
-    };
-    struct AxisTOI {float x = 1.f; float y = 1.f;};
+        Hitbox* h1;
+        Hitbox* h2;
 
-    void UpdateActorVelocity(Actor* actor, float dt);
-    
-    SweepResult SweptAABB(
-        const Vector2& aPos, const Vector2 bPos,
-        const Vector2& aSize, const Vector2& bSize,
-        const Vector2& relativeDisplacement
-    ) const;
-    
-    void ApplyRestitutionImpulse(Actor* a, Actor* b, const Vector2& normal);
-    void ApplyPenetrationCorrection(Actor* a, Actor* b, const Vector2& normal, float penetration);
+        Vector2 CollisionNormal;
+
+        Vector2 ContactPoint0;
+        float Penetration0;
+        Vector2 ContactPoint1;
+        float Penetration1;
+    };
+
+    struct TwoPointNormal
+    {
+        Vector2 p1;
+        Vector2 p2;
+        Vector2 normal;
+    };
+
+    std::vector<ContactManifold> allContacts;
+
+    double tickClock;
+    double tickRemaining;
+
+    float cachedDownGravity;
+    float cachedUpGravity;
+
+    void AddGravityForce(Hitbox* hitbox) const;
+    void IntegrateActorVelocity(Hitbox* hitbox, float dt);
+    void IntegrateActorAngularVelocity(Hitbox* hitbox, float dt);
+
+    void DelegateContactCheck(Hitbox* h1, Hitbox* h2); ///< @brief Delegates to a contact check function based on pair shapes
+    void Circle_CircleContact(CircleHitbox* h1, CircleHitbox* h2); ///< @brief Checks contact for circle-circle
+    void Rect_RectContact(BoxHitbox* h1, BoxHitbox* h2); ///< @brief Checks contact for box-box
+    void Rect_CircleContact(BoxHitbox* h1, CircleHitbox* h2); ///< @brief Checks contact for box-circle
+
+    TwoPointNormal RectContactClip(BoxHitbox* h1, BoxHitbox* h2);
+
 };

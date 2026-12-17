@@ -52,7 +52,7 @@ int main()
     b->hitbox->Size = {10,15};
     b->SetVisibility(true);
     b->SetZIndex(2);
-    b->hitbox->SimulatePhysics = true;
+    b->hitbox->SimulateGravity = true;
     b->hitbox->Size = {0,15};
 
     /// PLAYER SETUP

@@ -171,6 +171,13 @@ struct Vector2
     }
 
     /**
+     * @brief the absolute value components of the vector
+     */
+    inline Vector2 Abs() const {
+        return {std::abs(x), std::abs(y)};
+    }
+
+    /**
      * @brief the angle of the vector from standard position in degrees
      */
     inline float Angle() const {

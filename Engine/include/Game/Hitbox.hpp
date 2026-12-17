@@ -30,7 +30,7 @@ enum class CollisionType
 
 struct Hitbox
 {
-    constexpr static HitboxShape SHAPE = HitboxShape::None;
+    virtual constexpr HitboxShape GetShape() const = 0;
 
     Hitbox();
     virtual ~Hitbox() = default;
@@ -44,13 +44,16 @@ struct Hitbox
     Vector2 Velocity;
     Vector2 Forces;
     Vector2 Size;
-
+    float Torques;
+    float AngularVelocity;
+    float Rotation;
+    
     float Bounciness;
     float Mass;
     float friction_static;
     float friction_kinetic;
 
-    bool SimulatePhysics;
+    bool SimulateGravity;
     bool UseAsymmetricGravity;
     HitboxMovability Movability;
     CollisionType CollisionResponse;
@@ -60,11 +63,11 @@ struct Hitbox
 
 struct BoxHitbox : Hitbox
 {
-    constexpr static HitboxShape SHAPE = HitboxShape::Box;
+    constexpr HitboxShape GetShape() const override { return HitboxShape::Box; }
 
     using Hitbox::Hitbox;
 
-    inline Hitbox* clone() const override {
+    Hitbox* clone() const override {
         return new BoxHitbox(*this);
     };
 
@@ -72,13 +75,13 @@ struct BoxHitbox : Hitbox
 
 struct CircleHitbox : Hitbox
 {
-    constexpr static HitboxShape SHAPE = HitboxShape::Circle;
+    constexpr HitboxShape GetShape() const override { return HitboxShape::Circle; }
 
     using Hitbox::Hitbox;
 
     float radius;
 
-    inline Hitbox* clone() const override {
+    Hitbox* clone() const override {
         return new CircleHitbox(*this);
     }
 };

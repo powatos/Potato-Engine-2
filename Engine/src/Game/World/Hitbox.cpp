@@ -6,9 +6,13 @@ Hitbox::Hitbox() {
     Size = Vector2();
     Velocity = Vector2();
 
+    Torques = 0.f;
+    AngularVelocity = 0.f;
+    Rotation = 0.f;
+
     Bounciness = 0.f;
     Mass = 10.f;
-    SimulatePhysics = true;
+    SimulateGravity = true;
     UseAsymmetricGravity = false;
     Movability = HitboxMovability::Movable;
     CollisionResponse = CollisionType::Block;

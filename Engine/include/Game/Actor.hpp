@@ -43,7 +43,7 @@ public:
 
     ~Actor() override;
 
-    Hitbox* hitbox{};
+    Hitbox* hitbox;
 
     void ResizeToTexture(); /**< @brief Resizes the actor to match the texture bounding box */
 
@@ -126,18 +126,11 @@ protected:
     bool bUseSimpleTexture{};
 
 private:
-
-
     int zIndex;
-
     bool Visible;
-
-
     bool isInPlay;
 
-
     // void swap_actor(Actor& other) noexcept;
-   
 };
 
 template<std::derived_from<Hitbox> T>

@@ -4,6 +4,7 @@
 #include <unordered_map>
 
 #include "Game/Actor.hpp"
+#include "Game/Hitbox.hpp"
 #include "Core/GameInstance.hpp"
 #include "Game/HitResult.hpp"
 
@@ -12,287 +13,502 @@
 
 #include "PhysicsManager.hpp"
 
+namespace {
+    float getMOI(Hitbox* hitbox) {
+        static constinit float one_twelfth = 1.0 / 12.0;
+
+        float moi;
+        switch (hitbox->GetShape()) {
+            case HitboxShape::Box: {
+                moi = one_twelfth * hitbox->Mass * static_cast<float>(std::pow(hitbox->Size.x, 2) + std::pow(hitbox->Size.y, 2));
+                break;
+            }
+            case HitboxShape::Circle: {
+                moi = 0.5f * hitbox->Mass * static_cast<CircleHitbox*>(hitbox)->radius;
+                break;
+            }
+
+            default: {
+                moi = 0.f;
+            }
+        }
+
+        return moi;
+    }
+
+    float getInvMass(Hitbox* hitbox) {
+        if (hitbox->Movability == HitboxMovability::Static) { return 0.f; }
+
+        return 1.f / hitbox->Mass;
+    }
+
+    float getInvInertia(Hitbox* hitbox) {
+        if (hitbox->Movability == HitboxMovability::Static) { return 0.f; }
+
+        return 1.f / getMOI(hitbox);
+    }
+
+    /// @brief Gets sign; returns 1 for an input of 0.0
+    double getSign(const double v) {
+        return (v > 0.0) ? 1.0 : -1.0;
+    }
+
+}
+
 PhysicsManager::PhysicsManager() {
     LOG(LogType::VITAL, "PhysicsManager constructed");
+
+    tickClock = tickRemaining = 0;
+    cachedDownGravity = cachedUpGravity = 0.f;
+
 }
 
 void PhysicsManager::Internal_TickPhysics(float dt) {
-    const ActorPool& actorPool = GameInstance::Get()->GetWorld()->GetAllActors();
-    constexpr float TOI_EPSILON = 1e-4f;
+    const World* world = GameInstance::Get()->GetWorld();
+    const ActorPool& actorPool = world->GetAllActors();
 
-    // update velocity for each actor
-    for (Actor* actor : actorPool) {
-        if (actor == nullptr) { continue; }
+    tickClock = 0;
+    tickRemaining = dt;
 
-        if (!actor->hitbox->SimulatePhysics) { continue; }
-        if (actor->hitbox->Movability == HitboxMovability::Static) { continue; }
+    cachedDownGravity = world->Settings.downGravity;
+    cachedUpGravity = world->Settings.upGravity;
 
-        UpdateActorVelocity(actor, dt);
+    for (std::size_t i{}; i < actorPool.size(); ++i) {
+        Actor* actor1 = actorPool[i];
+
+        AddGravityForce(actor1->hitbox);
+        IntegrateActorVelocity(actor1->hitbox, dt);
+
+        // note: broadphase not implemented
+
+        const auto h1Response = actor1->hitbox->CollisionResponse;
+
+        if (h1Response == CollisionType::None) { continue; }
+        for (std::size_t j{i+1}; j < actorPool.size(); ++j) {
+            Actor* actor2 = actorPool[j];
+
+            const auto h2Response = actor2->hitbox->CollisionResponse;
+            if (h2Response == CollisionType::None) { continue; }
+
+            DelegateContactCheck(actor1->hitbox, actor2->hitbox);
+        }
     }
 
-    // sweep every pair
-    std::vector<SweepPair> pendingContacts;
-    std::unordered_map<Actor*, AxisTOI> nearestAxisTOI;
+    for (const auto& contact : allContacts) {
+        // at step 7.1
+    }
 
-    auto UpdateNearestAxis = [&](Actor* actor, bool isAxisX, float toi) {
-        AxisTOI& entry = nearestAxisTOI[actor];
-        const float clamped = std::max(toi, 0.f);
+    // send actor pool to broadphase
+    // broadphase returns list of pairs of HITBOXES to collision check
 
-        if (isAxisX) { entry.x = std::min(entry.x, clamped); }
-        else { entry.y = std::min(entry.y, clamped); }
+    // storing hitboxes ahead of time is extra space; storing pairs of hitboxes saves space bc pairs of actors is more space
+
+}
+
+void PhysicsManager::AddGravityForce(Hitbox* hitbox) const {
+    if (!hitbox->SimulateGravity) { return; }
+    if (hitbox->Movability == HitboxMovability::Static) { return; }
+
+    if (hitbox->UseAsymmetricGravity && hitbox->Velocity.y > 0) {
+        hitbox->Forces.y -= cachedUpGravity * hitbox->Mass;
+    } else {
+        hitbox->Forces.y -= cachedDownGravity * hitbox->Mass;
+    }
+}
+
+void PhysicsManager::IntegrateActorVelocity(Hitbox* hitbox, float dt) {
+    if (hitbox->Movability == HitboxMovability::Static) { return; }
+
+    const Vector2& a = hitbox->Forces / hitbox->Mass;
+    const Vector2& dv = a * dt;
+
+    hitbox->Velocity += dv;
+
+    // hitbox->ClearForces();
+
+    // displacement step doesn't happen here due to sweeping
+    // const Vector2& dx = hitbox->Velocity * dt;
+    // hitbox->Position += dx;
+}
+
+void PhysicsManager::IntegrateActorAngularVelocity(Hitbox* hitbox, float dt) {
+    if (hitbox->Movability == HitboxMovability::Static) { return; }
+
+    const float moi = getMOI(hitbox);
+
+    const float angAccel = hitbox->Torques / moi;
+    const float dw = angAccel * dt;
+
+    hitbox->AngularVelocity += dw;
+
+    // hitbox->Torques = 0;
+
+    // rotation step doesn't happen here due to sweeping
+    // const float d0 = hitbox->AngularVelocity * dt;
+    // hitbox->Rotation += d0;
+}
+
+void PhysicsManager::DelegateContactCheck(Hitbox* hitbox1, Hitbox* hitbox2) {
+
+    const bool h1Box = hitbox1->GetShape() == HitboxShape::Box;
+    const bool h2Box = hitbox2->GetShape() == HitboxShape::Box;
+
+    if (h1Box) {
+        if (h2Box) {
+            Rect_RectContact(static_cast<BoxHitbox*>(hitbox1), static_cast<BoxHitbox*>(hitbox2));
+        } else {
+            Rect_CircleContact(static_cast<BoxHitbox*>(hitbox1), static_cast<CircleHitbox*>(hitbox2));
+        }
+    } else {
+        if (!h2Box) {
+            Circle_CircleContact(static_cast<CircleHitbox*>(hitbox1), static_cast<CircleHitbox*>(hitbox2));
+        } else {
+            Rect_CircleContact(static_cast<BoxHitbox*>(hitbox2), static_cast<CircleHitbox*>(hitbox1));
+        }
+    }
+
+}
+
+void PhysicsManager::Circle_CircleContact(CircleHitbox* h1, CircleHitbox* h2) {
+
+    const Vector2 d = h2->Position - h1->Position;
+    const float dMagnitude = d.Magnitude();
+
+    const float surfaceSeperation = dMagnitude - (h1->radius + h2->radius);
+
+    if (surfaceSeperation <= 0.f) {
+        // overlap or touching
+
+        const Vector2 normal = d / dMagnitude;
+        const Vector2 contactPoint = h1->Position + normal * h1->radius;
+
+        allContacts.emplace_back(normal, contactPoint, -surfaceSeperation, h1, h2);
+    }
+
+}
+
+void PhysicsManager::Rect_RectContact(BoxHitbox* b1, BoxHitbox* b2) {
+    // instantaneous SAT using rotated vertices
+
+    const World* world = GameInstance::Get()->GetWorld();
+
+    const Vector2 b1HalfExtents = b1->Size / 2;
+    const Vector2 b2HalfExtents = b2->Size / 2;
+
+    /**
+     * 3 2
+     * 0 1
+     */
+    const Vector2 b1Verts[] = {
+        Vector2{-b1HalfExtents.x, -b1HalfExtents.y}.Rotate(b1->Rotation) + b1->Position,
+        Vector2{b1HalfExtents.x, -b1HalfExtents.y}.Rotate(b1->Rotation) + b1->Position,
+        Vector2{b1HalfExtents.x, b1HalfExtents.y}.Rotate(b1->Rotation) + b1->Position,
+        Vector2{-b1HalfExtents.x, b1HalfExtents.y}.Rotate(b1->Rotation) + b1->Position
+    };
+    const Vector2 b2Verts[] = {
+        Vector2{-b2HalfExtents.x, -b2HalfExtents.y}.Rotate(b1->Rotation) + b1->Position,
+        Vector2{b2HalfExtents.x, -b2HalfExtents.y}.Rotate(b1->Rotation) + b1->Position,
+        Vector2{b2HalfExtents.x, b2HalfExtents.y}.Rotate(b1->Rotation) + b1->Position,
+        Vector2{-b2HalfExtents.x, b2HalfExtents.y}.Rotate(b1->Rotation) + b1->Position
+    };
+    const Vector2 axes[] = {
+        Vector2{ static_cast<float>(std::cos(b1->Rotation * PI/180)) , static_cast<float>(-std::sin(b1->Rotation * PI/180)) }, // b1x
+        Vector2{ static_cast<float>(std::sin(b1->Rotation * PI/180)) , static_cast<float>(std::cos(b1->Rotation * PI/180))}, // b1y
+        Vector2{ static_cast<float>(std::cos(b2->Rotation * PI/180)) , static_cast<float>(-std::sin(b2->Rotation * PI/180)) }, // b2x
+        Vector2{ static_cast<float>(std::sin(b2->Rotation * PI/180)) , static_cast<float>(std::cos(b2->Rotation * PI/180))} // b2y
     };
 
-    for (Actor* a : actorPool) {
-        if (a->hitbox->CollisionResponse == CollisionType::None) { continue; }
 
-        for (Actor* b : actorPool) {
-            if (a >= b) { continue; } // pointer trick to avoid checking pairs twice and against self
-            if (b->hitbox->CollisionResponse == CollisionType::None) { continue; }
+    float smallestSeperation = std::numeric_limits<float>::max();
+    Vector2 smallestSeperationAxis;
 
-            const Vector2 aPos = a->hitbox->Position;
-            const Vector2 bPos = b->hitbox->Position;
-            const Vector2 relativeDisplacement = (a->hitbox->Velocity - b->hitbox->Velocity) * dt;
+    bool smallestAxisFromB1 = true;
+    bool smallestAxisFromX = true;
 
-            // broadphase check against actors farther than 10'000.f + (displacement) units
-            const float broadphaseRadius = 10'000.f + relativeDisplacement.Magnitude();
-            if (aPos.SquaredDistance(bPos) >= broadphaseRadius * broadphaseRadius) { continue; }
+    int i = 0;
+    for (const auto& axis : axes) {
 
-            const SweepResult sweep = SweptAABB(aPos, bPos, a->hitbox->Size, b->hitbox->Size, relativeDisplacement);
-            if (!sweep.collided) { continue; }
+        float minb1; float minb2 = minb1 = std::numeric_limits<float>::max();
+        float maxb1; float maxb2 = maxb1 = std::numeric_limits<float>::min();
 
-            const bool bothBlocking = (a->hitbox->CollisionResponse == CollisionType::Block) && (b->hitbox->CollisionResponse == CollisionType::Block);
-            const bool isAxisX = sweep.normal.x != 0.f;
+        for (const auto& vert : b1Verts) {
+            const float p = vert.Dot(axis);
 
-            pendingContacts.push_back({a, b, sweep.toi, sweep.normal, sweep.overlap, isAxisX, bothBlocking});
+            if (p < minb1) { minb1 = p; }
+            if (p > maxb1) { maxb1 = p; }
+        }
+        for (const auto& vert : b2Verts) {
+            const float p = vert.Dot(axis);
 
-            if (bothBlocking) {
+            if (p < minb2) { minb2 = p; }
+            if (p > maxb2) { maxb2 = p; }
+        }
 
-                bool skipClamp = false;
-                if (sweep.toi <= 0.f) {
-                    const float normalVel = (a->hitbox->Velocity - b->hitbox->Velocity).Dot(sweep.normal);
-                    skipClamp = (normalVel > 0.f);
-                }
+        if ( maxb1 < minb2 || maxb2 < minb1 ) {
+            // interval seperated on AT LEAST 1 AXIS
+            return;
+        }
 
-                if (!skipClamp) {
-                    UpdateNearestAxis(a, isAxisX, sweep.toi);
-                    UpdateNearestAxis(b, isAxisX, sweep.toi);
-                }
+        const float posCorrection = maxb1 - minb2;
+        const float negCorrection = maxb2 - minb1;
 
+        const float penetration = std::min(posCorrection, negCorrection);
+        if (penetration < smallestSeperation) {
+            smallestSeperation = penetration;
+            smallestSeperationAxis = posCorrection <= negCorrection ? axis : -axis;
+
+            smallestAxisFromB1 = (i <= 1);
+            smallestAxisFromX = (i == 0 || i == 2);
+        }
+
+        ++i;
+    }
+
+    auto contactClip = RectContactClip(b1, b2);
+
+    const auto normal = (smallestAxisFromB1) ? smallestSeperationAxis : -smallestSeperationAxis;
+
+    Hitbox* referenceHitbox = (smallestAxisFromB1) ? b1 : b2;
+
+    const auto& referenceHitboxHE = (smallestAxisFromB1) ? b1HalfExtents : b2HalfExtents;
+
+    const auto referenceFaceCenter = referenceHitbox->Position + (smallestAxisFromX ? referenceHitboxHE.x : referenceHitboxHE.y) * normal;
+    const auto referenceFaceTangent = normal.Swizzled() * Vector2{1, -1};
+
+    // vertices of incident face
+    const auto f0 = referenceFaceCenter - (smallestAxisFromX ? referenceHitboxHE.y : referenceHitboxHE.x) * normal;
+    const auto f1 = referenceFaceCenter + (smallestAxisFromX ? referenceHitboxHE.y : referenceHitboxHE.x) * normal;
+
+
+    Hitbox* incidentHitbox = (smallestAxisFromB1) ? b2 : b1;
+    const auto& incidentHitboxHE = (smallestAxisFromB1) ? b2HalfExtents : b1HalfExtents;
+
+    const auto& incidentHitboxVerts = (smallestAxisFromB1) ? b2Verts : b1Verts;
+
+    float smallestDot = std::numeric_limits<float>::max();
+    Vector2 incidentEdgeNormal;
+
+    for (const auto& vert : incidentHitboxVerts) {
+        // edges: 0-1 1-2 2-3 3-0
+        for (size_t i{}; i < 3; ++i) {
+            const auto v1 = b2Verts[i];
+            const auto v2 = b2Verts[(i + 1) % 3];
+            const auto edge = v2 - v1;
+
+            const auto edgeNormal = edge.Swizzled() * Vector2{1, -1};
+
+            const auto dot = edgeNormal.Dot(normal);
+            if (dot < smallestDot) {
+                smallestDot = dot;
+                incidentEdgeNormal = edgeNormal;
             }
         }
     }
 
-    auto GetAxisTOI = [&](Actor* actor, bool isAxisX) -> float {
-        auto it = nearestAxisTOI.find(actor);
-        if (it == nearestAxisTOI.end()) { return 1.f; }
-        return isAxisX ? it->second.x : it->second.y;
-    };
+    const auto incidentFaceCenter = incidentHitbox->Position + (smallestAxisFromX ? incidentHitboxHE.x : incidentHitboxHE.y) * normal;
 
-    auto getAxisTOI = [&](Actor* actor, bool isAxisX) -> float {
-        if (actor->hitbox->Movability == HitboxMovability::Static || !actor->hitbox->SimulatePhysics) {
-            return std::numeric_limits<float>::infinity();
+    auto q0 = incidentFaceCenter - (smallestAxisFromX ? incidentHitboxHE.y : incidentHitboxHE.x) * incidentEdgeNormal;
+    auto q1 = incidentFaceCenter + (smallestAxisFromX ? incidentHitboxHE.y : incidentHitboxHE.x) * incidentEdgeNormal;
+
+    const auto referenceFaceLength = (f1 - f0).Magnitude();
+
+    auto u0 = (q0 - f0).Dot(referenceFaceTangent);
+    auto u1 = (q1 - f0).Dot(referenceFaceTangent);
+    // u is incident vertex projected onto reference face, so a valid vertex should satisfy 0 <= u <= L
+
+    if (u0 < 0 && u1 < 0) { return; }
+    if (u0 > referenceFaceLength && u1 > referenceFaceLength) { return; }
+
+    bool recalculateProjections = false;
+    {
+        const auto lambda = (0 - u0) / (u1 - u0);
+        const auto qNew = q0 + lambda * (q1 - q0);
+
+        if (u0 < 0 && u1 >= 0) {
+            q0 = qNew;
+            recalculateProjections = true;
+        } else if (u1 < 0 && u0 >= 0) {
+            q1 = qNew;
+            recalculateProjections = true;
         }
-        return GetAxisTOI(actor, isAxisX);
-
-    };
-
-    auto OwnStoppingAxisTOI = [&](Actor* actor, bool axisIsX) -> float {
-        if (actor->hitbox->Movability == HitboxMovability::Static || !actor->hitbox->SimulatePhysics) {
-            return std::numeric_limits<float>::infinity();
-        }
-        return GetAxisTOI(actor, axisIsX);
-    };
-
-    for (Actor* actor : actorPool) {
-        if (!actor->hitbox->SimulatePhysics) { continue; }
-        if (actor->hitbox->Movability == HitboxMovability::Static) { continue; }
-
-        auto it = nearestAxisTOI.find(actor);
-        const AxisTOI toi = (it != nearestAxisTOI.end()) ? it->second : AxisTOI{};
-        const Vector2 vel = actor->hitbox->Velocity;
-        actor->hitbox->AddLocalOffset(Vector2(vel.x * toi.x, vel.y * toi.y) * dt);
     }
 
-    for (const SweepPair& contact : pendingContacts) {
-        const bool aStoppedEarlier = OwnStoppingAxisTOI(contact.a, contact.isAxisX) < contact.toi - TOI_EPSILON;
-        const bool bStoppedEarlier = OwnStoppingAxisTOI(contact.b, contact.isAxisX) < contact.toi - TOI_EPSILON;
-        if (aStoppedEarlier || bStoppedEarlier) { continue; }
+    if (recalculateProjections) {
+        u0 = (q0 - f0).Dot(referenceFaceTangent);
+        u1 = (q1 - f0).Dot(referenceFaceTangent);
+    }
 
-        if (contact.bothBlocking) {
-            if (contact.toi <= 0.f && contact.overlap.x > 0.f && contact.overlap.y > 0.f) {
-                const float penetration = contact.isAxisX ? contact.overlap.x : contact.overlap.y;
-                ApplyPenetrationCorrection(contact.a, contact.b, contact.normal, penetration);
+    {
+        const auto lambda = (referenceFaceLength - u0) / (u1 - u0);
+        const auto qNew = q0 + lambda * (q1 - q0);
+
+        if (u0 > referenceFaceLength && u1 <= referenceFaceLength) {
+            q0 = qNew;
+        } else if (u1 > referenceFaceLength && u0 <= referenceFaceLength) {
+            q1 = qNew;
+        }
+    }
+
+    // q0 and q1 are endpoints of clipped incident segment
+    const auto s0 = (q0 - f0).Dot(normal);
+    const auto s1 = (q1 - f0).Dot(normal);
+
+    // s>0: point outside ref face
+    // s=0: point on ref face
+    // s<0: point penetrates reference face
+
+    Vector2 cP0, cP1;
+    float p0; float p1 = p0 = -1.f;
+
+    if (s0 <= world->Settings.clipAllowed) {
+        p0 = std::max(0.f, -s0);
+
+        const auto Q0_ref = q0 - s0*normal;
+        cP0 = (q0 + Q0_ref)/2;
+    }
+
+    if (s1 <= world->Settings.clipAllowed) {
+        p1 = std::max(0.f, -s1);
+
+        const auto Q1_ref = q1 - s1*normal;
+        cP1 = (q1 + Q1_ref)/2;
+    }
+
+    if (p0 < 0) {
+        if (p1 < 0) {
+            return;
+        }
+
+        allContacts.emplace_back(b1, b2, smallestSeperationAxis, cP1, p1);
+    } else {
+        if (p1 < 0) {
+            allContacts.emplace_back(b1, b2, smallestSeperationAxis, cP0, p0);
+        } else {
+            allContacts.emplace_back(b1, b2, smallestSeperationAxis, cP0, p0, cP1, p1);
+        }
+    }
+}
+
+void PhysicsManager::Rect_CircleContact(BoxHitbox* box, CircleHitbox* circ) {
+
+    const Vector2 halfExtents = box->Size / 2;
+    const Vector2 d = box->Position - circ->Position;
+
+    const Vector2 localCirclePos = d.Rotate(-box->Rotation);
+    const Vector2 closestPoint = Vector2{
+        std::max(-halfExtents.x, std::min(closestPoint.x, halfExtents.x)),
+        std::max(-halfExtents.y, std::min(closestPoint.y, halfExtents.y))
+    };
+
+    const float circleToBoxDistance = (localCirclePos - closestPoint).Magnitude();
+
+
+    if (circleToBoxDistance > 0.f) {
+        const float seperationDistance = circleToBoxDistance - circ->radius;
+        if (seperationDistance > 0.f) { return; }
+
+
+        const Vector2 normal = ((localCirclePos - closestPoint) / circleToBoxDistance).Rotate(box->Rotation);
+        const Vector2 contactPoint = circ->Position - normal * circ->radius;
+
+        allContacts.emplace_back(normal, contactPoint, -seperationDistance, box, circ);
+        return;
+    }
+
+    const Vector2 nearestFace = halfExtents - localCirclePos.Abs();
+
+    Vector2 normal;
+    Vector2 boxPoint;
+
+    if (nearestFace.x < nearestFace.y) {
+        // nearest is vertical face
+
+        normal = {static_cast<float>(getSign(localCirclePos.x)), 0};
+        boxPoint = {static_cast<float>(getSign(nearestFace.x))*halfExtents.x, localCirclePos.y};
+
+    } else {
+        // nearest is horizontal face
+
+        normal = {0, static_cast<float>(getSign(localCirclePos.y))};
+        boxPoint = {localCirclePos.x, static_cast<float>(getSign(nearestFace.y))*halfExtents.y};
+
+    }
+
+    const float penetration = circ->radius + std::min(nearestFace.x, nearestFace.y);
+    const Vector2 circleContactPoint = circ->Position - normal * circ->radius;
+
+    const Vector2 contactPoint = 0.5 * (circleContactPoint + boxPoint);
+
+    allContacts.emplace_back(normal, contactPoint, penetration, box, circ);
+}
+
+auto PhysicsManager::RectContactClip(BoxHitbox* b1, BoxHitbox* b2) -> TwoPointNormal {
+    const Vector2 b1HalfExtents = b1->Size / 2;
+    const Vector2 b2HalfExtents = b2->Size / 2;
+
+    /**
+     * 3 2
+     * 0 1
+     */
+    const Vector2 b1Verts[] = {
+        Vector2{-b1HalfExtents.x, -b1HalfExtents.y}.Rotate(b1->Rotation) + b1->Position,
+        Vector2{b1HalfExtents.x, -b1HalfExtents.y}.Rotate(b1->Rotation) + b1->Position,
+        Vector2{b1HalfExtents.x, b1HalfExtents.y}.Rotate(b1->Rotation) + b1->Position,
+        Vector2{-b1HalfExtents.x, b1HalfExtents.y}.Rotate(b1->Rotation) + b1->Position
+    };
+    const Vector2 b2Verts[] = {
+        Vector2{-b2HalfExtents.x, -b2HalfExtents.y}.Rotate(b1->Rotation) + b1->Position,
+        Vector2{b2HalfExtents.x, -b2HalfExtents.y}.Rotate(b1->Rotation) + b1->Position,
+        Vector2{b2HalfExtents.x, b2HalfExtents.y}.Rotate(b1->Rotation) + b1->Position,
+        Vector2{-b2HalfExtents.x, b2HalfExtents.y}.Rotate(b1->Rotation) + b1->Position
+    };
+
+    float smallestSqDist = std::numeric_limits<float>::max();
+    Vector2 smallestDistB1Vert, smallestDistB2Vert;
+
+    for (const auto& vert : b1Verts) {
+
+        // edges: 0-1 1-2 2-3 3-0
+        for (size_t i{}; i < 3; ++i) {
+            const auto v1 = b2Verts[i];
+            const auto v2 = b2Verts[(i + 1) % 3];
+            const auto edge = v2 - v1;
+
+            const auto vertexProjectionClamped = std::max(0.f, std::min(1.f, (vert - v1).Dot(edge) / edge.Dot(edge)));
+            const auto closestPointOnEdge = v1 + (vertexProjectionClamped * edge);
+            const auto sqDist = vert.SquaredDistance(closestPointOnEdge);
+
+            if (sqDist < smallestSqDist) {
+                smallestSqDist = sqDist;
+                smallestDistB1Vert = v1;
             }
-
-            ApplyRestitutionImpulse(contact.a, contact.b, contact.normal);
         }
-
-        const Vector2 aPos = contact.a->hitbox->Position;
-        const Vector2 bPos = contact.b->hitbox->Position;
-        const Vector2 aSize = contact.a->hitbox->Size;
-        const Vector2 bSize = contact.b->hitbox->Size;
-
-        HitResult hitResult;
-        hitResult.distance = 0.f;
-        hitResult.hitNormal = contact.normal;
-        hitResult.hitOverlap = Vector2(
-            std::min(aPos.x + aSize.x, bPos.x + bSize.x) - std::max(aPos.x, bPos.x),
-            std::min(aPos.y, bPos.y) - std::max(aPos.y - aSize.y, bPos.y - bSize.y)
-        );
-        hitResult.hitPosition = Vector2(std::max(aPos.x, bPos.x), std::min(aPos.y, bPos.y));
-
-        HitResult hitResultA = hitResult;
-        hitResultA.hitActor = contact.b;
-        contact.a->OnHit(hitResultA);
-
-        HitResult hitResultB = hitResult;
-        hitResultB.hitActor = contact.a;
-        hitResultB.hitNormal = -contact.normal;
-        contact.b->OnHit(hitResultB);
     }
+    for (const auto& vert : b2Verts) {
 
-}
+        // edges: 0-1 1-2 2-3 3-0
+        for (size_t i{}; i < 3; ++i) {
+            const auto v1 = b1Verts[i];
+            const auto v2 = b1Verts[(i + 1) % 3];
+            const auto edge = v2 - v1;
 
-void PhysicsManager::UpdateActorVelocity(Actor* actor, float dt) {
-    const World::WorldSettings& Settings = GameInstance::Get()->GetWorld()->Settings;
+            const auto vertexProjectionClamped = std::max(0.f, std::min(1.f, (vert - v1).Dot(edge) / edge.Dot(edge)));
+            const auto closestPointOnEdge = v1 + (vertexProjectionClamped * edge);
+            const auto sqDist = vert.SquaredDistance(closestPointOnEdge);
 
-    if (actor == nullptr) { return; }
-
-    Vector2 forces = actor->hitbox->Forces;
-    if (Settings.doGravity) {
-        if (actor->hitbox->UseAsymmetricGravity && actor->hitbox->Velocity.Dot(Vector2::Up()) > 0.f) {
-            forces += Vector2(0, -Settings.upGravity);
-        } else {
-            forces += Vector2(0, -Settings.downGravity);
+            if (sqDist < smallestSqDist) {
+                smallestSqDist = sqDist;
+                smallestDistB2Vert = v1;
+            }
         }
     }
 
-    const Vector2 acceleration = forces / actor->hitbox->Mass;
-    const Vector2 dVelocity = acceleration * dt;
+    const float closestPointDistance = std::sqrt(smallestSqDist);
+    const auto normal = (smallestDistB2Vert - smallestDistB1Vert) / closestPointDistance;
 
-    actor->hitbox->AddImpulse(dVelocity);
-    actor->hitbox->ClearForces();
+    return {smallestDistB1Vert, smallestDistB2Vert, normal};
 }
 
-PhysicsManager::SweepResult PhysicsManager::SweptAABB(
-    const Vector2& aPos, const Vector2 bPos,
-    const Vector2& aSize, const Vector2& bSize,
-    const Vector2& relativeDisplacement
-) const
-{
-    SweepResult result;
-
-    const Vector2 aMin(aPos.x, aPos.y - aSize.y);
-    const Vector2 aMax(aPos.x + aSize.x, aPos.y);
-    const Vector2 bMin(bPos.x, bPos.y - bSize.y);
-    const Vector2 bMax(bPos.x + bSize.x, bPos.y);
-
-    Vector2 entryTime, exitTime;
-
-    if (relativeDisplacement.x > 0.f) {
-        entryTime.x = (bMin.x - aMax.x) / relativeDisplacement.x;
-        exitTime.x  = (bMax.x - aMin.x) / relativeDisplacement.x;
-    } else if (relativeDisplacement.x < 0.f) {
-        entryTime.x = (bMax.x - aMin.x) / relativeDisplacement.x;
-        exitTime.x  = (bMin.x - aMax.x) / relativeDisplacement.x;
-    } else if (aMax.x > bMin.x && aMin.x < bMax.x) {
-        entryTime.x = -std::numeric_limits<float>::infinity();
-        exitTime.x  =  std::numeric_limits<float>::infinity();
-    } else {
-        entryTime.x =  std::numeric_limits<float>::infinity();
-        exitTime.x  = -std::numeric_limits<float>::infinity();
-    }
-
-    if (relativeDisplacement.y > 0.f) {
-        entryTime.y = (bMin.y - aMax.y) / relativeDisplacement.y;
-        exitTime.y  = (bMax.y - aMin.y) / relativeDisplacement.y;
-    } else if (relativeDisplacement.y < 0.f) {
-        entryTime.y = (bMax.y - aMin.y) / relativeDisplacement.y;
-        exitTime.y  = (bMin.y - aMax.y) / relativeDisplacement.y;
-    } else if (aMax.y > bMin.y && aMin.y < bMax.y) {
-        entryTime.y = -std::numeric_limits<float>::infinity();
-        exitTime.y  =  std::numeric_limits<float>::infinity();
-    } else {
-        entryTime.y =  std::numeric_limits<float>::infinity();
-        exitTime.y  = -std::numeric_limits<float>::infinity();
-    }
-
-    const float finalEntry = std::max(entryTime.x, entryTime.y);
-    const float finalExit  = std::min(exitTime.x, exitTime.y);
-
-    if (finalEntry > finalExit
-        || finalExit < 0.f
-        || finalEntry > 1.f
-    ) { return result; }
-
-    result.collided = true;
-    result.toi = std::max(0.f, finalEntry);
-
-    result.overlap.x = std::min(aMax.x, bMax.x) - std::max(aMin.x, bMin.x);
-    result.overlap.y = std::min(aMax.y, bMax.y) - std::max(aMin.y, bMin.y);
-
-    if (result.toi <= 0) {
-        const Vector2 aCenter((aMin.x + aMax.x) * 0.5f, (aMin.y + aMax.y) * 0.5f);
-        const Vector2 bCenter((bMin.x + bMax.x) * 0.5f, (bMin.y + bMax.y) * 0.5f);
-        const float dx = bCenter.x - aCenter.x;
-        const float dy = bCenter.y - aCenter.y;
-
-        if (result.overlap.x < result.overlap.y) {
-            result.normal = Vector2(dx > 0.f ? -1.f : 1.f, 0.f);
-        } else {
-            result.normal = Vector2(0.f, dy > 0.f ? -1.f : 1.f);
-        }
-    } else {
-
-        if (entryTime.x > entryTime.y) {
-            result.normal = Vector2(relativeDisplacement.x > 0.f ? -1.f : 1.f, 0.f);
-        } else {
-            result.normal = Vector2(0.f, relativeDisplacement.y > 0.f ? -1.f : 1.f);
-        }
-        
-    }
-
-    return result;
-}
-
-void PhysicsManager::ApplyRestitutionImpulse(Actor* a, Actor* b, const Vector2& normal) {
-    const World::WorldSettings& Settings = GameInstance::Get()->GetWorld()->Settings;
-
-    const float aInvMass = a->hitbox->Movability == HitboxMovability::Static ? 0.f : (1.f / a->hitbox->Mass);
-    const float bInvMass = b->hitbox->Movability == HitboxMovability::Static ? 0.f : (1.f / b->hitbox->Mass);
-    const float totalInvMass = aInvMass + bInvMass;
-    if (totalInvMass <= 0.f) { return; }
-
-    const Vector2 relativeVel = a->hitbox->Velocity - b->hitbox->Velocity ;
-    const float normalVel = relativeVel.Dot(normal);
-    if (normalVel >= 0.f) { return; }
-
-    float restitution = a->hitbox->Bounciness * b->hitbox->Bounciness;
-    if (std::abs(normalVel) < Settings.bounceThreshold) { restitution = 0.f; }
-    
-    const float impulseMag = -(1.f + restitution) * normalVel / totalInvMass;
-    const Vector2 impulse = normal * impulseMag;
-
-    a->hitbox->AddImpulse(impulse * aInvMass);
-    b->hitbox->AddImpulse(-impulse * bInvMass);
-}
-
-void PhysicsManager::ApplyPenetrationCorrection(Actor* a, Actor* b, const Vector2& normal, float penetration) {
-    const World::WorldSettings& Settings = GameInstance::Get()->GetWorld()->Settings;
-
-    const float seperationAmount = std::max(penetration - Settings.clipAllowed, 0.f) * Settings.clipDampeningFactor;
-    if (seperationAmount <= 0) { return; }
-
-    const Vector2 correctionVector = normal * seperationAmount;
-
-    const float aInvMass = a->hitbox->Movability == HitboxMovability::Static ? 0.f : (1.f / a->hitbox->Mass);
-    const float bInvMass = b->hitbox->Movability == HitboxMovability::Static ? 0.f : (1.f / b->hitbox->Mass);
-    const float totalInvMass = aInvMass + bInvMass;
-    if (totalInvMass <= 0.f) { return; }
-
-    a->hitbox->AddLocalOffset(correctionVector * (aInvMass / totalInvMass));
-    b->hitbox->AddLocalOffset(-correctionVector * (bInvMass / totalInvMass));
-}
 
 void PhysicsManager::Resolve() noexcept {
     LOG(LogType::VITAL, "Resolving PhysicsManager");
@@ -300,3 +516,5 @@ void PhysicsManager::Resolve() noexcept {
 
 PhysicsManager::~PhysicsManager() {
 }
+
+

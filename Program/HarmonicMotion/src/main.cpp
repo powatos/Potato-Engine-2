@@ -48,7 +48,7 @@ int main()
     player->SetUsingSimpleTexture(true);
     player->simpleColor = Color::BLANK();
     player->hitbox->CollisionResponse = CollisionType::None;
-    player->hitbox->SimulatePhysics = false;
+    player->hitbox->SimulateGravity = false;
 
     /// UI SETUP
     UIManager* uim = UIManager::Get();

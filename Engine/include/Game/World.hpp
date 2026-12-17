@@ -30,7 +30,7 @@ public:
     {
         Vector2 Size = Vector2(1000, 1000); ///< Size of world in game units
         float upGravity = 400.f; ///< Gravity strength when moving up for asymmetric actors
-        float downGravity = 550.f; ///< Gravity strength when moving down for asymmetric actors
+        float downGravity = 9.8f * 10; ///< Gravity strength when moving down for asymmetric actors
         bool doGravity = true; ///< Whether gravity should be applied to actors in world
         float clipDampeningFactor = 1.f; ///< Dampening factor for clipping collisions (1 = no dampening, 0 = full clip)
         float clipAllowed = 0.f; ///< Allowed penetration for clipping collisions in game units (0 = no penetration

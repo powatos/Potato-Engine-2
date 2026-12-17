@@ -15,7 +15,7 @@ Player::Player() {
     hitbox->Size = Vector2(2,2);
     hitbox->Bounciness = 0.6f;
     hitbox->UseAsymmetricGravity = true;
-    hitbox->SimulatePhysics = true;
+    hitbox->SimulateGravity = true;
 
     ResizeToTexture();
 

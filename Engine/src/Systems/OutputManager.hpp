@@ -10,6 +10,8 @@
 
 #include "UI/UIManager.hpp"
 
+//TODO: globalize 1 unit (Vector(1,0) is 10 cm)) and change world gravity accordingly to be realistic
+
 class OutputManager : public EngineSubsystem<OutputManager>, public IWindowController, public Tickable, public Internal::UIRenderer
 {
     ENGINE_SUBSYSTEM(OutputManager)

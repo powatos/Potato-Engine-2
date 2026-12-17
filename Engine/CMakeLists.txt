@@ -9,7 +9,7 @@ add_library(PotatoEngine2 STATIC)
 
 target_include_directories(PotatoEngine2
     PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include
-    PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src
+#    PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src
 )
 
 target_compile_definitions(PotatoEngine2 PRIVATE

@@ -33,6 +33,7 @@ Actor::Actor()
 
     isInPlay = false;
     Visible = true;
+    zIndex = 0;
 
     hitbox = new BoxHitbox();
 

@@ -65,7 +65,7 @@ void PlatformerGamemode::randomTerrain() {
             height
         );
 
-        terrain->hitbox->SimulatePhysics = true;
+        terrain->hitbox->SimulateGravity = true;
         terrain->hitbox->CollisionResponse = CollisionType::Block;
         terrain->hitbox->Movability = HitboxMovability::Static;
         terrain->SetUsingSimpleTexture(true);
@@ -93,7 +93,7 @@ void PlatformerGamemode::randomTerrain() {
             height
         );
 
-        terrain->hitbox->SimulatePhysics = true;
+        terrain->hitbox->SimulateGravity = true;
         terrain->hitbox->CollisionResponse = CollisionType::None;
         terrain->hitbox->Movability = HitboxMovability::Static;
         terrain->SetUsingSimpleTexture(true);
@@ -147,7 +147,7 @@ void PlatformerGamemode::work() {
 
             b->hitbox->Position = pos + startPos;
             b->hitbox->Size = Vector2(res,res);
-            b->hitbox->SimulatePhysics = true;
+            b->hitbox->SimulateGravity = true;
             b->hitbox->CollisionResponse = CollisionType::Block;
             b->hitbox->Movability = HitboxMovability::Movable;
             b->hitbox->Mass = 0.1;

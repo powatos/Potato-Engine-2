@@ -9,7 +9,7 @@ Pivot::Pivot() {
     LOG(LogType::INFO, "Pivot spawned");
 
     hitbox->Movability = ActorMovability::Static;
-    hitbox->SimulatePhysics = false;
+    hitbox->SimulateGravity = false;
     hitbox->CollisionResponse = CollisionType::Overlap;
 
     auto* circleTex = AssetManager::Get()->GetAsset<Texture>("Pivot.bmp");
