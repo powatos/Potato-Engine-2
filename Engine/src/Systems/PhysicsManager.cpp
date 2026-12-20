@@ -14,6 +14,11 @@
 #include "PhysicsManager.hpp"
 
 namespace {
+    /// @brief checks whether two hitboxes are blocking; assumes neither is CollisionType::None
+    bool IsBlockingResponse(const Hitbox* h1, const Hitbox* h2) {
+        return (h1->CollisionResponse == CollisionType::Block && h2->CollisionResponse == CollisionType::Block);
+    }
+
     float getMOI(Hitbox* hitbox) {
         static constinit float one_twelfth = 1.0 / 12.0;
 
@@ -53,6 +58,27 @@ namespace {
         return (v > 0.0) ? 1.0 : -1.0;
     }
 
+    Vector2 perp(const Vector2& a) {
+        return {a.y, -a.x};
+    }
+
+    float crossCW(const Vector2& a, const Vector2& b) {
+        return a.y * b.x - b.y * a.x;
+    }
+
+    template<class... Ts>
+    struct Visitor : Ts... {
+        using Ts::operator()...;
+    };
+
+    double CalculateBoundingRadius(const HitboxVariant h) {
+        return std::visit(Visitor{
+            [](const BoxHitbox* box) -> double {return 0.5 * std::sqrt(box->Size.x * box->Size.x + box->Size.y * box->Size.y); },
+            [](const CircleHitbox* circ) -> double { return circ->radius; }
+        }, h);
+    }
+
+
 }
 
 PhysicsManager::PhysicsManager() {
@@ -60,6 +86,9 @@ PhysicsManager::PhysicsManager() {
 
     tickClock = tickRemaining = 0;
     cachedDownGravity = cachedUpGravity = 0.f;
+
+    CollisionCorrectionIterationCount = 10;
+    PenetrationCorrectionIterationCount = 5;
 
 }
 
@@ -83,27 +112,43 @@ void PhysicsManager::Internal_TickPhysics(float dt) {
 
         const auto h1Response = actor1->hitbox->CollisionResponse;
 
-        if (h1Response == CollisionType::None) { continue; }
+        if (h1Response != CollisionType::Block) { continue; }
         for (std::size_t j{i+1}; j < actorPool.size(); ++j) {
             Actor* actor2 = actorPool[j];
 
             const auto h2Response = actor2->hitbox->CollisionResponse;
-            if (h2Response == CollisionType::None) { continue; }
+            if (h2Response != CollisionType::Block) { continue; }
 
             DelegateContactCheck(actor1->hitbox, actor2->hitbox);
         }
     }
 
-    for (const auto& contact : allContacts) {
-        // at step 7.1
+    CorrectCollisions();
+    CorrectPenetrations(world->Settings.clipAllowed);
+
+    while (tickRemaining > 0) {
+
+        for (std::size_t i{}; i < actorPool.size(); ++i) {
+            Actor* actor1 = actorPool[i];
+            if (actor1->hitbox->CollisionResponse == CollisionType::None) { continue; }
+
+            for (std::size_t j{i+1}; j < actorPool.size(); ++j) {
+                Actor* actor2 = actorPool[j];
+                if (actor2->hitbox->CollisionResponse == CollisionType::None) { continue; }
+
+                DelegateSweep(actor1->hitbox, actor2->hitbox, tickClock);
+
+            }
+        }
+
+
+
     }
 
-    // send actor pool to broadphase
-    // broadphase returns list of pairs of HITBOXES to collision check
-
-    // storing hitboxes ahead of time is extra space; storing pairs of hitboxes saves space bc pairs of actors is more space
-
 }
+
+
+#pragma region Integration
 
 void PhysicsManager::AddGravityForce(Hitbox* hitbox) const {
     if (!hitbox->SimulateGravity) { return; }
@@ -148,46 +193,114 @@ void PhysicsManager::IntegrateActorAngularVelocity(Hitbox* hitbox, float dt) {
     // hitbox->Rotation += d0;
 }
 
-void PhysicsManager::DelegateContactCheck(Hitbox* hitbox1, Hitbox* hitbox2) {
+#pragma endregion
 
-    const bool h1Box = hitbox1->GetShape() == HitboxShape::Box;
-    const bool h2Box = hitbox2->GetShape() == HitboxShape::Box;
+#pragma region Contacts
 
-    if (h1Box) {
-        if (h2Box) {
-            Rect_RectContact(static_cast<BoxHitbox*>(hitbox1), static_cast<BoxHitbox*>(hitbox2));
-        } else {
-            Rect_CircleContact(static_cast<BoxHitbox*>(hitbox1), static_cast<CircleHitbox*>(hitbox2));
-        }
-    } else {
-        if (!h2Box) {
-            Circle_CircleContact(static_cast<CircleHitbox*>(hitbox1), static_cast<CircleHitbox*>(hitbox2));
-        } else {
-            Rect_CircleContact(static_cast<BoxHitbox*>(hitbox2), static_cast<CircleHitbox*>(hitbox1));
+void PhysicsManager::CorrectCollisions() {
+    for (std::size_t _{}; _ < CollisionCorrectionIterationCount; ++_) {
+        for (auto& contact : allContacts) {
+            for (size_t i{}; i < contact.ContactPoints.size(); ++i) {
+                const auto& q = contact.ContactPoints[i];
+                const auto& h1 = contact.contact[0];
+                const auto& h2 = contact.contact[1];
+
+                const auto r1 = q - h1->Position;
+                const auto r2 = q - h2->Position;
+
+                Vector2 pVel1, pVel2;
+
+                if (h1->Movability != HitboxMovability::Static) {
+                    pVel1 = h1->Velocity + h1->AngularVelocity * perp(r1);
+                }
+                if (h2->Movability != HitboxMovability::Static) {
+                    pVel2 = h1->Velocity + h2->AngularVelocity * perp(r2);
+                }
+
+                const auto relativeCVel = pVel2 - pVel1;
+                const auto cVelProjection = relativeCVel.Dot(contact.CollisionNormal);
+                // velocity projected along normal
+                // p < 0: hitboxes approaching
+                // p > 0: hitboxes separating
+                // p = 0: no relative motion on normal
+
+                const auto c1 = crossCW(r1, contact.CollisionNormal);
+                const auto c2 = crossCW(r2, contact.CollisionNormal);
+
+                // normal inverse effective mass (mass on normal), 0 for static hitboxes
+                const auto invEffMass = getInvMass(h1) + getInvMass(h2) + getInvInertia(h1)*c1*c1 + getInvInertia(h2)*c2*c2;
+
+                const float velChange = -cVelProjection / invEffMass;
+
+                const float& oldVel = contact.AccumulatedContactImpulse[i];
+                const float newVel = std::max(0.f, oldVel + velChange);
+                const float DvelApplied = newVel - oldVel;
+
+                // not d-momentum impulse
+                const Vector2 impulseVector = DvelApplied * contact.CollisionNormal;
+
+                contact.AccumulatedContactImpulse[i] = newVel;
+
+                h1->Velocity -= getInvMass(h1) * impulseVector;
+                h2->Velocity += getInvMass(h2) * impulseVector;
+
+                h1->AngularVelocity -= getInvInertia(h1) * crossCW(r1, impulseVector);
+                h1->AngularVelocity += getInvInertia(h1) * crossCW(r2, impulseVector);
+
+            }
+
         }
     }
-
 }
 
-void PhysicsManager::Circle_CircleContact(CircleHitbox* h1, CircleHitbox* h2) {
+void PhysicsManager::CorrectPenetrations(const float clipAllowed) {
+    for (size_t _{}; _ < PenetrationCorrectionIterationCount; ++_) {
+        for (const auto& contact : allContacts) {
 
-    const Vector2 d = h2->Position - h1->Position;
-    const float dMagnitude = d.Magnitude();
+            for (size_t i{}; i < contact.Penetrations.size(); ++i) {
+                const auto& q = contact.ContactPoints[i];
+                const auto p = contact.Penetrations[i];
+                const auto& h1 = contact.contact[0];
+                const auto& h2 = contact.contact[1];
 
-    const float surfaceSeperation = dMagnitude - (h1->radius + h2->radius);
+                const auto r1 = q - h1->Position;
+                const auto r2 = q - h2->Position;
 
-    if (surfaceSeperation <= 0.f) {
-        // overlap or touching
+                const auto c1 = crossCW(r1, contact.CollisionNormal);
+                const auto c2 = crossCW(r2, contact.CollisionNormal);
 
-        const Vector2 normal = d / dMagnitude;
-        const Vector2 contactPoint = h1->Position + normal * h1->radius;
+                // normal inverse effective mass (mass on normal), 0 for static hitboxes
+                const auto invEffMass = getInvMass(h1) + getInvMass(h2) + getInvInertia(h1)*c1*c1 + getInvInertia(h2)*c2*c2;
 
-        allContacts.emplace_back(normal, contactPoint, -surfaceSeperation, h1, h2);
+
+                const auto amountCorrectionRequired = std::max(0.f, p - clipAllowed);
+                const auto correctionMagnitude = PenetrationCorrectionFraction * amountCorrectionRequired / invEffMass;
+
+                h1->Position -= getInvMass(h1) * correctionMagnitude * contact.CollisionNormal;
+                h2->Position += getInvMass(h2) * correctionMagnitude * contact.CollisionNormal;
+
+                h1->Rotation -= getInvInertia(h1) * crossCW(r1, contact.CollisionNormal);
+                h2->Rotation += getInvInertia(h2) * crossCW(r2, contact.CollisionNormal);
+
+
+
+
+            }
+
+        }
     }
-
 }
 
-void PhysicsManager::Rect_RectContact(BoxHitbox* b1, BoxHitbox* b2) {
+
+void PhysicsManager::DelegateContactCheck(HitboxVariant h1, HitboxVariant h2) {
+    std::visit(
+        [this](auto& lhs, auto& rhs) {
+            ContactCheck(lhs, rhs);
+        },
+    h1, h2);
+}
+
+void PhysicsManager::ContactCheck(BoxHitbox* b1, BoxHitbox* b2) {
     // instantaneous SAT using rotated vertices
 
     const World* world = GameInstance::Get()->GetWorld();
@@ -273,7 +386,7 @@ void PhysicsManager::Rect_RectContact(BoxHitbox* b1, BoxHitbox* b2) {
     const auto& referenceHitboxHE = (smallestAxisFromB1) ? b1HalfExtents : b2HalfExtents;
 
     const auto referenceFaceCenter = referenceHitbox->Position + (smallestAxisFromX ? referenceHitboxHE.x : referenceHitboxHE.y) * normal;
-    const auto referenceFaceTangent = normal.Swizzled() * Vector2{1, -1};
+    const auto referenceFaceTangent = perp(normal);
 
     // vertices of incident face
     const auto f0 = referenceFaceCenter - (smallestAxisFromX ? referenceHitboxHE.y : referenceHitboxHE.x) * normal;
@@ -295,7 +408,7 @@ void PhysicsManager::Rect_RectContact(BoxHitbox* b1, BoxHitbox* b2) {
             const auto v2 = b2Verts[(i + 1) % 3];
             const auto edge = v2 - v1;
 
-            const auto edgeNormal = edge.Swizzled() * Vector2{1, -1};
+            const auto edgeNormal = perp(edge);
 
             const auto dot = edgeNormal.Dot(normal);
             if (dot < smallestDot) {
@@ -379,18 +492,17 @@ void PhysicsManager::Rect_RectContact(BoxHitbox* b1, BoxHitbox* b2) {
             return;
         }
 
-        allContacts.emplace_back(b1, b2, smallestSeperationAxis, cP1, p1);
+        allContacts.emplace_back(std::vector{static_cast<Hitbox*>(b1), static_cast<Hitbox*>(b2)}, smallestSeperationAxis, std::vector{cP1}, std::vector{p1});
     } else {
         if (p1 < 0) {
-            allContacts.emplace_back(b1, b2, smallestSeperationAxis, cP0, p0);
+            allContacts.emplace_back(std::vector{static_cast<Hitbox*>(b1), static_cast<Hitbox*>(b2)}, smallestSeperationAxis, std::vector{cP0}, std::vector{p0});
         } else {
-            allContacts.emplace_back(b1, b2, smallestSeperationAxis, cP0, p0, cP1, p1);
+            allContacts.emplace_back(std::vector{static_cast<Hitbox*>(b1), static_cast<Hitbox*>(b2)}, smallestSeperationAxis, std::vector{cP0, cP1}, std::vector{p0, p1});
         }
     }
 }
 
-void PhysicsManager::Rect_CircleContact(BoxHitbox* box, CircleHitbox* circ) {
-
+void PhysicsManager::ContactCheck(BoxHitbox* box, CircleHitbox* circ) {
     const Vector2 halfExtents = box->Size / 2;
     const Vector2 d = box->Position - circ->Position;
 
@@ -411,7 +523,7 @@ void PhysicsManager::Rect_CircleContact(BoxHitbox* box, CircleHitbox* circ) {
         const Vector2 normal = ((localCirclePos - closestPoint) / circleToBoxDistance).Rotate(box->Rotation);
         const Vector2 contactPoint = circ->Position - normal * circ->radius;
 
-        allContacts.emplace_back(normal, contactPoint, -seperationDistance, box, circ);
+        allContacts.emplace_back(std::vector{static_cast<Hitbox*>(box), static_cast<Hitbox*>(circ)}, normal, std::vector{contactPoint}, std::vector{-seperationDistance});
         return;
     }
 
@@ -439,7 +551,29 @@ void PhysicsManager::Rect_CircleContact(BoxHitbox* box, CircleHitbox* circ) {
 
     const Vector2 contactPoint = 0.5 * (circleContactPoint + boxPoint);
 
-    allContacts.emplace_back(normal, contactPoint, penetration, box, circ);
+    allContacts.emplace_back(std::vector{static_cast<Hitbox*>(box), static_cast<Hitbox*>(circ)}, normal, std::vector{contactPoint}, std::vector{penetration});
+}
+
+void PhysicsManager::ContactCheck(CircleHitbox* circ, BoxHitbox* box) {
+    return ContactCheck(box, circ);
+}
+
+void PhysicsManager::ContactCheck(CircleHitbox* h1, CircleHitbox* h2) {
+
+    const Vector2 d = h2->Position - h1->Position;
+    const float dMagnitude = d.Magnitude();
+
+    const float surfaceSeperation = dMagnitude - (h1->radius + h2->radius);
+
+    if (surfaceSeperation <= 0.f) {
+        // overlap or touching
+
+        const Vector2 normal = d / dMagnitude;
+        const Vector2 contactPoint = h1->Position + normal * h1->radius;
+
+        allContacts.emplace_back(std::vector{static_cast<Hitbox*>(h1), static_cast<Hitbox*>(h2)}, normal, std::vector{contactPoint}, std::vector{-surfaceSeperation});
+    }
+
 }
 
 auto PhysicsManager::RectContactClip(BoxHitbox* b1, BoxHitbox* b2) -> TwoPointNormal {
@@ -509,6 +643,55 @@ auto PhysicsManager::RectContactClip(BoxHitbox* b1, BoxHitbox* b2) -> TwoPointNo
     return {smallestDistB1Vert, smallestDistB2Vert, normal};
 }
 
+#pragma endregion
+
+#pragma region Sweeps
+
+void PhysicsManager::DelegateSweep(HitboxVariant h1, HitboxVariant h2, float t) {
+    std::visit(
+    [this, &t](auto& lhs, auto& rhs) {
+        DoSweep(lhs, rhs, t);
+    },
+    h1, h2);
+}
+
+auto PhysicsManager::DoSweep(BoxHitbox* h1, BoxHitbox* h2, float t) -> SweepManifold {
+
+}
+
+auto PhysicsManager::DoSweep(BoxHitbox* h1, CircleHitbox* h2, float t) -> SweepManifold {
+
+}
+
+auto PhysicsManager::DoSweep(CircleHitbox* h1, BoxHitbox* h2, float t) -> SweepManifold {
+    return DoSweep(h2, h1, t);
+}
+
+auto PhysicsManager::DoSweep(CircleHitbox* h1, CircleHitbox* h2, float t) -> SweepManifold {
+
+    const auto relPos = h2->Position - h1->Position;
+    const auto relVel = h2->Velocity - h1->Velocity;
+    const auto combinedRadius = h1->radius + h2->radius;
+
+    // motion is quadratic; discriminant determines contact
+    const auto quadratic_a = relVel.Dot(relVel);
+    const auto quadratic_b = 2*relPos.Dot(relVel);
+    const auto quadratic_c = relPos.Dot(relPos) - std::pow(combinedRadius, 2);
+    const auto motionDiscriminant = std::pow(quadratic_b, 2) - 4 * quadratic_a * quadratic_c;
+
+    if (quadratic_a == 0.0) { return {}; } // no relative center motion
+    if (quadratic_c <= 0.0) { return {}; } // overlapping or touching; should have been handled during contact/penetration resolution; excess contact is okay at this point
+    if (motionDiscriminant < 0) { return {}; } // no contact
+
+    const auto t_entry = (-quadratic_b - std::sqrt(motionDiscriminant)) / 2 * quadratic_a;
+    // const auto t_exit = (-quadratic_b + std::sqrt(motionDiscriminant)) / 2 * quadratic_a;
+
+    if (!(0.0 <= t_entry && t_entry <= tickRemaining)) { return {}; } // enters outside current tick time
+
+    return {h1, h2, t_entry, true};
+}
+
+#pragma endregion
 
 void PhysicsManager::Resolve() noexcept {
     LOG(LogType::VITAL, "Resolving PhysicsManager");

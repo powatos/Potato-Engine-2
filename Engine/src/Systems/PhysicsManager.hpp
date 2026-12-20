@@ -1,6 +1,7 @@
 /** @file PhysicsManager.hpp */
 #pragma once
 
+#include <variant>
 #include <vector>
 
 #include "Core/Singleton.hpp"
@@ -8,6 +9,8 @@
 #include "Core/Tickable.hpp"
 
 #include "Util/Vector2.hpp"
+
+using HitboxVariant = std::variant<BoxHitbox*, CircleHitbox*>;
 
 class Actor;
 
@@ -27,15 +30,14 @@ protected:
 private:
     struct ContactManifold
     {
-        Hitbox* h1;
-        Hitbox* h2;
+        std::vector<Hitbox*> contact;
 
         Vector2 CollisionNormal;
 
-        Vector2 ContactPoint0;
-        float Penetration0;
-        Vector2 ContactPoint1;
-        float Penetration1;
+        std::vector<Vector2> ContactPoints;
+        std::vector<float> Penetrations = {0.f, 0.f};
+
+        std::vector<float> AccumulatedContactImpulse = {0.f, 0.f};
     };
 
     struct TwoPointNormal
@@ -45,7 +47,22 @@ private:
         Vector2 normal;
     };
 
+    struct SweepManifold
+    {
+        Hitbox* h1 = nullptr;
+        Hitbox* h2 = nullptr;
+
+        double toi = 0.0;
+
+        bool collides = false;
+    };
+
     std::vector<ContactManifold> allContacts;
+
+    size_t CollisionCorrectionIterationCount;
+
+    size_t PenetrationCorrectionIterationCount;
+    double PenetrationCorrectionFraction;
 
     double tickClock;
     double tickRemaining;
@@ -53,15 +70,28 @@ private:
     float cachedDownGravity;
     float cachedUpGravity;
 
+    // INTEGRATION
     void AddGravityForce(Hitbox* hitbox) const;
     void IntegrateActorVelocity(Hitbox* hitbox, float dt);
     void IntegrateActorAngularVelocity(Hitbox* hitbox, float dt);
 
-    void DelegateContactCheck(Hitbox* h1, Hitbox* h2); ///< @brief Delegates to a contact check function based on pair shapes
-    void Circle_CircleContact(CircleHitbox* h1, CircleHitbox* h2); ///< @brief Checks contact for circle-circle
-    void Rect_RectContact(BoxHitbox* h1, BoxHitbox* h2); ///< @brief Checks contact for box-box
-    void Rect_CircleContact(BoxHitbox* h1, CircleHitbox* h2); ///< @brief Checks contact for box-circle
+    // CONTACTS
+    void DelegateContactCheck(HitboxVariant h1, HitboxVariant h2); ///< @brief Delegates to a contact check function based on pair shapes
+    void ContactCheck(BoxHitbox* h1, BoxHitbox* h2); ///< @brief Checks contact for box-box
+    void ContactCheck(BoxHitbox* h1, CircleHitbox* h2); ///< @brief Checks contact for box-circle
+    void ContactCheck(CircleHitbox* h1, BoxHitbox* h2); ///< @brief Checks contact for box-circle
+    void ContactCheck(CircleHitbox* h1, CircleHitbox* h2); ///< @brief Checks contact for circle-circle
 
-    TwoPointNormal RectContactClip(BoxHitbox* h1, BoxHitbox* h2);
+    static TwoPointNormal RectContactClip(BoxHitbox* h1, BoxHitbox* h2);
+
+    void CorrectCollisions();
+    void CorrectPenetrations(const float clipAllowed);
+
+    // SWEEPS
+    void DelegateSweep(HitboxVariant h1, HitboxVariant h2, float t);
+    SweepManifold DoSweep(BoxHitbox* h1, BoxHitbox* h2, float t);
+    SweepManifold DoSweep(BoxHitbox* h1, CircleHitbox* h2, float t);
+    SweepManifold DoSweep(CircleHitbox* h1, BoxHitbox* h2, float t);
+    SweepManifold DoSweep(CircleHitbox* h1, CircleHitbox* h2, float t);
 
 };
