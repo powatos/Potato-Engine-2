@@ -1,7 +1,6 @@
 /** @file PhysicsManager.hpp */
 #pragma once
 
-#include <variant>
 #include <vector>
 
 #include "Core/Singleton.hpp"
@@ -9,8 +8,6 @@
 #include "Core/Tickable.hpp"
 
 #include "Util/Vector2.hpp"
-
-using HitboxVariant = std::variant<BoxHitbox*, CircleHitbox*>;
 
 class Actor;
 
@@ -76,22 +73,19 @@ private:
     void IntegrateActorAngularVelocity(Hitbox* hitbox, float dt);
 
     // CONTACTS
-    void DelegateContactCheck(HitboxVariant h1, HitboxVariant h2); ///< @brief Delegates to a contact check function based on pair shapes
+    void DelegateContactCheck(Hitbox* h1, Hitbox* h2); ///< @brief Delegates to a contact check function based on pair shapes
     void ContactCheck(BoxHitbox* h1, BoxHitbox* h2); ///< @brief Checks contact for box-box
     void ContactCheck(BoxHitbox* h1, CircleHitbox* h2); ///< @brief Checks contact for box-circle
-    void ContactCheck(CircleHitbox* h1, BoxHitbox* h2); ///< @brief Checks contact for box-circle
     void ContactCheck(CircleHitbox* h1, CircleHitbox* h2); ///< @brief Checks contact for circle-circle
 
     static TwoPointNormal RectContactClip(BoxHitbox* h1, BoxHitbox* h2);
 
     void CorrectCollisions();
-    void CorrectPenetrations(const float clipAllowed);
+    void CorrectPenetrations(float clipAllowed);
 
     // SWEEPS
-    void DelegateSweep(HitboxVariant h1, HitboxVariant h2, float t);
-    SweepManifold DoSweep(BoxHitbox* h1, BoxHitbox* h2, float t);
-    SweepManifold DoSweep(BoxHitbox* h1, CircleHitbox* h2, float t);
-    SweepManifold DoSweep(CircleHitbox* h1, BoxHitbox* h2, float t);
+    void DelegateSweep(Hitbox* h1, Hitbox* h2, float t);
+    SweepManifold DoSweep(BoxHitbox* box, Hitbox* h2, float t);
     SweepManifold DoSweep(CircleHitbox* h1, CircleHitbox* h2, float t);
 
 };

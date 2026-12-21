@@ -66,16 +66,13 @@ namespace {
         return a.y * b.x - b.y * a.x;
     }
 
-    template<class... Ts>
-    struct Visitor : Ts... {
-        using Ts::operator()...;
-    };
+    double CalculateBoundingRadius(const Hitbox* h) {
+        if (h->GetShape() == HitboxShape::Box) {
+            const auto box = static_cast<const BoxHitbox*>(h);
+            return 0.5 * std::sqrt(box->Size.x * box->Size.x + box->Size.y * box->Size.y);
+        }
 
-    double CalculateBoundingRadius(const HitboxVariant h) {
-        return std::visit(Visitor{
-            [](const BoxHitbox* box) -> double {return 0.5 * std::sqrt(box->Size.x * box->Size.x + box->Size.y * box->Size.y); },
-            [](const CircleHitbox* circ) -> double { return circ->radius; }
-        }, h);
+        return static_cast<const CircleHitbox*>(h)->radius;
     }
 
 
@@ -89,6 +86,7 @@ PhysicsManager::PhysicsManager() {
 
     CollisionCorrectionIterationCount = 10;
     PenetrationCorrectionIterationCount = 5;
+    PenetrationCorrectionFraction = 0.2;
 
 }
 
@@ -291,13 +289,24 @@ void PhysicsManager::CorrectPenetrations(const float clipAllowed) {
     }
 }
 
-
-void PhysicsManager::DelegateContactCheck(HitboxVariant h1, HitboxVariant h2) {
-    std::visit(
-        [this](auto& lhs, auto& rhs) {
-            ContactCheck(lhs, rhs);
-        },
-    h1, h2);
+void PhysicsManager::DelegateContactCheck(Hitbox* h1, Hitbox* h2) {
+    switch (h1->GetShape()) {
+        case HitboxShape::Box: {
+            if (h2->GetShape() == HitboxShape::Box) {
+                ContactCheck(static_cast<BoxHitbox*>(h1), static_cast<BoxHitbox*>(h2));
+            } else {
+                ContactCheck(static_cast<BoxHitbox*>(h1), static_cast<CircleHitbox*>(h2));
+            }
+        }
+        case HitboxShape::Circle: {
+            if (h2->GetShape() == HitboxShape::Box) {
+                ContactCheck(static_cast<BoxHitbox*>(h2), static_cast<CircleHitbox*>(h1));
+            } else {
+                ContactCheck(static_cast<CircleHitbox*>(h1), static_cast<CircleHitbox*>(h2));
+            }
+        }
+        default: return;
+    }
 }
 
 void PhysicsManager::ContactCheck(BoxHitbox* b1, BoxHitbox* b2) {
@@ -554,10 +563,6 @@ void PhysicsManager::ContactCheck(BoxHitbox* box, CircleHitbox* circ) {
     allContacts.emplace_back(std::vector{static_cast<Hitbox*>(box), static_cast<Hitbox*>(circ)}, normal, std::vector{contactPoint}, std::vector{penetration});
 }
 
-void PhysicsManager::ContactCheck(CircleHitbox* circ, BoxHitbox* box) {
-    return ContactCheck(box, circ);
-}
-
 void PhysicsManager::ContactCheck(CircleHitbox* h1, CircleHitbox* h2) {
 
     const Vector2 d = h2->Position - h1->Position;
@@ -647,24 +652,41 @@ auto PhysicsManager::RectContactClip(BoxHitbox* b1, BoxHitbox* b2) -> TwoPointNo
 
 #pragma region Sweeps
 
-void PhysicsManager::DelegateSweep(HitboxVariant h1, HitboxVariant h2, float t) {
-    std::visit(
-    [this, &t](auto& lhs, auto& rhs) {
-        DoSweep(lhs, rhs, t);
-    },
-    h1, h2);
+void PhysicsManager::DelegateSweep(Hitbox* h1, Hitbox* h2, float t) {
+
+    switch (h1->GetShape()) {
+        case HitboxShape::Box: {
+            if (h2->GetShape() == HitboxShape::Box) {
+                DoSweep(static_cast<BoxHitbox*>(h1), static_cast<BoxHitbox*>(h2), t);
+            } else {
+                DoSweep(static_cast<BoxHitbox*>(h1), static_cast<CircleHitbox*>(h2), t);
+            }
+        }
+        case HitboxShape::Circle: {
+            if (h2->GetShape() == HitboxShape::Box) {
+                DoSweep(static_cast<BoxHitbox*>(h2), static_cast<CircleHitbox*>(h1), t);
+            } else {
+                DoSweep(static_cast<CircleHitbox*>(h1), static_cast<CircleHitbox*>(h2), t);
+            }
+        }
+        default: return;
+    }
+
 }
 
-auto PhysicsManager::DoSweep(BoxHitbox* h1, BoxHitbox* h2, float t) -> SweepManifold {
+auto PhysicsManager::DoSweep(BoxHitbox* box, Hitbox* h2, float t) -> SweepManifold {
 
-}
+    const auto boxBoundRadius = CalculateBoundingRadius(box);
+    const auto h2BoundRadius = CalculateBoundingRadius(h2);
 
-auto PhysicsManager::DoSweep(BoxHitbox* h1, CircleHitbox* h2, float t) -> SweepManifold {
+    double localTime = 0.0;
+    double allowedTrialTime = tickRemaining;
 
-}
+    const auto boxCenter = box->Position + box->Velocity * localTime;
+    const auto boxRotation = box->Rotation + box->AngularVelocity * localTime;
+    const auto h2Center = h2->Position + h2->Velocity * localTime;
+    const auto h2Rotation = h2->Rotation + h2->AngularVelocity * localTime;
 
-auto PhysicsManager::DoSweep(CircleHitbox* h1, BoxHitbox* h2, float t) -> SweepManifold {
-    return DoSweep(h2, h1, t);
 }
 
 auto PhysicsManager::DoSweep(CircleHitbox* h1, CircleHitbox* h2, float t) -> SweepManifold {
