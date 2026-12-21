@@ -9,10 +9,30 @@
 #include "Core/InputBinding.hpp"
 #include "Core/InputController.hpp"
 #include "Core/PotatoEngine.hpp"
+#include "UI/KeybindsDisplay.hpp"
+#include "UI/UIManager.hpp"
 #include "Util/GameplayHelper.hpp"
 #include "Util/UIVector.hpp"
 
 SET_DEFAULT_SUBCLASS(PlayerController, CharacterController)
+
+static BindingsT Keybindings{
+    {
+        {"moveUp", {Keycode::ArrowUp, InputType::Ongoing}},
+        {"moveDown", {Keycode::ArrowDown, InputType::Ongoing}},
+        {"moveLeft", {Keycode::ArrowLeft, InputType::Ongoing}},
+        {"moveRight", {Keycode::ArrowRight, InputType::Ongoing}},
+
+        {"zoomIn", {Keycode::RBracket, InputType::Impulse}},
+        {"zoomOut", {Keycode::LBracket, InputType::Impulse}},
+
+        {"click", {Keycode::Mouse1, InputType::Impulse}},
+        {"showKeybinds", {Keycode::K, InputType::Impulse}},
+
+        {"togglePivotPlaceMode", {Keycode::A, InputType::Impulse}},
+        {"toggleRodPlaceMode", {Keycode::R, InputType::Impulse}}
+    }
+};
 
 CharacterController::CharacterController() {
 
@@ -109,28 +129,51 @@ void CharacterController::MouseClicked() {
 
 }
 
+void CharacterController::ToggleKeybindsVisibility() {
+    if (auto ui = UIManager::Get()->GetUI("KeybindsDisplay")) {
+        ui->ToggleVisibility();
+    }
+}
+
 void CharacterController::SetupInputBindings() {
     PlayerController::SetupInputBindings();
 
     auto InputController = PotatoEngine::GetInputController();
 
+    auto getKeybindEntry = [](std::string_view name) {
+        return std::ranges::find_if(Keybindings, [name](const auto& pair) {
+            return pair.first == name;
+        });
+    };
+
+    auto gen = [this, &getKeybindEntry](std::string_view name, void(CharacterController::*func)()) {
+        const auto it = getKeybindEntry(name);
+        if (it == Keybindings.end()) { LOG(LogType::ERROR, "No keybinding found for bind: {}", name); }
+
+        return InputBinding(std::get<0>(it->second), std::get<1>(it->second), std::string(name), this, func);
+    };
+
     InputController->RegisterInputBinding({
-        InputBinding(Keycode::ArrowUp, InputType::Ongoing, "MoveUp", this, &CharacterController::MoveUp),
-        InputBinding(Keycode::ArrowDown, InputType::Ongoing, "MoveDown", this, &CharacterController::MoveDown),
-        InputBinding(Keycode::ArrowLeft, InputType::Ongoing, "MoveLeft", this, &CharacterController::MoveLeft),
-        InputBinding(Keycode::ArrowRight, InputType::Ongoing, "MoveRight", this, &CharacterController::MoveRight),
+        gen("moveUp", &CharacterController::MoveUp),
+        gen("moveDown", &CharacterController::MoveDown),
+        gen("moveLeft", &CharacterController::MoveLeft),
+        gen("moveRight", &CharacterController::MoveRight),
 
-        InputBinding(Keycode::RBracket, InputType::Impulse, "ZoomIn", this, &CharacterController::ZoomIn),
-        InputBinding(Keycode::LBracket, InputType::Impulse, "ZoomOut", this, &CharacterController::ZoomOut),
+        gen("zoomIn", &CharacterController::ZoomIn),
+        gen("zoomOut", &CharacterController::ZoomOut),
 
-        InputBinding(Keycode::Mouse1, InputType::Impulse, "click", this, &CharacterController::MouseClicked),
+        gen("click", &CharacterController::MouseClicked),
+        gen("showKeybinds", &CharacterController::ToggleKeybindsVisibility),
 
-        InputBinding(Keycode::A, InputType::Impulse, "enterPivotPlaceMode", this, &CharacterController::TogglePivotPlaceMode),
-        InputBinding(Keycode::R, InputType::Impulse, "enterRodPlaceMode", this, &CharacterController::ToggleRodPlaceMode)
+        gen("togglePivotPlaceMode", &CharacterController::TogglePivotPlaceMode),
+        gen("toggleRodPlaceMode", &CharacterController::ToggleRodPlaceMode)
     });
 
 }
 
+const BindingsT& CharacterController::GetKeybindMap() const {
+    return Keybindings;
+}
 
 void CharacterController::MoveUp() {
     GetPlayer()->hitbox->AddLocalOffset(Vector2::Up() * moveSpeed);

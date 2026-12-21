@@ -1,7 +1,17 @@
 /** @file "CharacterController.hpp" */
 #pragma once
 
+#include <unordered_map>
+#include <string_view>
+#include <tuple>
+
 #include "Game/PlayerController.hpp"
+
+
+enum class InputType;
+enum class Keycode;
+
+using BindingsT = std::vector<std::pair<std::string_view, std::tuple<Keycode, InputType>>>;
 
 class CharacterController : public PlayerController
 {
@@ -11,6 +21,8 @@ public:
 
     void BeginPlay() override;
     void SetupInputBindings() override;
+
+    const BindingsT& GetKeybindMap() const;
 
 protected:
     void Tick(float dt) override;
@@ -30,4 +42,6 @@ private:
     void ZoomOut();
 
     void MouseClicked();
+
+    void ToggleKeybindsVisibility();
 };

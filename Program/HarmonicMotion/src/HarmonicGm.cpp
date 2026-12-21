@@ -164,7 +164,7 @@ bool HarmonicGM::ChangeProgramState(ProgramState state) {
         ui->UpdateText(GetProgramStatePlainText(programState));
     }
 
-    LOG(LogType::DEBUG, "Changed Program State: {}", static_cast<uint16_t>(state));
+    LOG(LogType::DEBUG, "Changed Program State: {}", GetProgramStatePlainText(state));
     return true;
 }
 

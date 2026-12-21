@@ -22,6 +22,12 @@ add_executable(HarmonicMotion
 
 	src/UI/StateDisplay.cpp
 	src/UI/StateDisplay.hpp
+	src/UI/KeybindsDisplay.cpp
+	src/UI/KeybindsDisplay.hpp
+)
+
+target_include_directories(HarmonicMotion PRIVATE
+	${CMAKE_CURRENT_SOURCE_DIR}/src
 )
 
 target_link_libraries(HarmonicMotion PRIVATE

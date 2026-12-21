@@ -16,6 +16,7 @@
 #include <memory>
 
 #include "Core/IWindowController.hpp"
+#include "UI/KeybindsDisplay.hpp"
 #include "UI/StateDisplay.hpp"
 #include "UI/TextElement.hpp"
 #include "UI/UIManager.hpp"
@@ -55,6 +56,7 @@ int main()
     UIManager* uim = UIManager::Get();
 
     auto* stateDisplay = uim->AddUI<StateDisplay>("StateDisplay");
+    auto* keybindsDisplay = uim->AddUI<KeybindsDisplay>("KeybindsDisplay");
 
     /// DEBUG
 
