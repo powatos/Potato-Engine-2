@@ -18,7 +18,7 @@ void Rod::Tick(float dt) {
 
 Rod::Rod() {
     Length = 10;
-    Size = {Length, 0};
+    hitbox->Size = {Length, 0};
 
     EndPoint = Vector2(Length, 0);
 

@@ -14,9 +14,14 @@ add_executable(HarmonicMotion
 	src/Actors/Pivot.hpp
 	src/Actors/Rod.cpp
 	src/Actors/Rod.hpp
+
 	src/Enums.hpp
+
 	src/Actors/MassType.cpp
 	src/Actors/MassType.hpp
+
+	src/UI/StateDisplay.cpp
+	src/UI/StateDisplay.hpp
 )
 
 target_link_libraries(HarmonicMotion PRIVATE

@@ -15,7 +15,7 @@ void DebugInfo::Setup() {
 
     UIManager* uim = UIManager::Get();
 
-    Preset* preset = AssetManager::Get()->GetAsset<Preset>("DebugInfo.json");
+    Preset* preset = AssetManager::Get()->GetAsset<Preset>("DebugInfo.preset.json");
     uim->LoadWithPreset(this, preset);
 
 }

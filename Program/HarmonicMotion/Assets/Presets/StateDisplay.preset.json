@@ -1,0 +1,17 @@
+{
+    ".name": "StateDisplay",
+    "SetVisibility": true,
+    "SetScreenPosition": [0, 0, 0, 0],
+    "SetScreenSize": [0.2, 0.1, 0, 0],
+    "elements": {
+        "TextElement-instances": [
+            {
+                ".name": "StateText",
+                ".parent": "this",
+                "SetVisibility": true,
+                "SetText": "",
+                "SetPtSize": 20
+            }
+        ]
+    }
+}

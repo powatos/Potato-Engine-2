@@ -8,7 +8,7 @@ Pivot::Pivot() {
 
     LOG(LogType::INFO, "Pivot spawned");
 
-    hitbox->Movability = ActorMovability::Static;
+    hitbox->Movability = HitboxMovability::Static;
     hitbox->SimulateGravity = false;
     hitbox->CollisionResponse = CollisionType::Overlap;
 
@@ -18,7 +18,7 @@ Pivot::Pivot() {
     SetTexture(circleTex);
     SetUsingSimpleTexture(false);
 
-    Size = Vector2(4,4);
+    hitbox->Size = Vector2(4,4);
     SetVisibility(true);
 
     enabled = false;

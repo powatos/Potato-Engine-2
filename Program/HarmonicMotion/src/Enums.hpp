@@ -2,15 +2,30 @@
 
 #pragma once
 
+#include <array>
+#include <utility>
+#include <string_view>
 #include <cstdint>
 
 enum class ProgramState : uint16_t
 {
-   None,
+   None = 0,
 
    PlacingPivot,
 
    PlacingRod,
    ResizingRod
-
 };
+
+inline constexpr auto ProgramStatePlainText =
+    std::to_array<std::pair<ProgramState, std::string_view>>({
+        {ProgramState::None, ""},
+        {ProgramState::PlacingPivot, "Placing Pivot"},
+        {ProgramState::PlacingRod, "Placing Rod"},
+        {ProgramState::ResizingRod, "Resizing Rod"}
+    }
+);
+
+constexpr std::string_view GetProgramStatePlainText(ProgramState state) {
+    return ProgramStatePlainText[static_cast<size_t>(state)].second;
+}

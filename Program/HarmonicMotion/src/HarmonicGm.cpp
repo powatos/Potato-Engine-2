@@ -13,6 +13,9 @@
 #include <chrono>
 #include <algorithm>
 
+#include "UI/StateDisplay.hpp"
+#include "UI/UIManager.hpp"
+
 SET_DEFAULT_SUBCLASS(Gamemode, HarmonicGM)
 
 HarmonicGM::HarmonicGM() {
@@ -155,6 +158,10 @@ bool HarmonicGM::ChangeProgramState(ProgramState state) {
 
     if (state == ProgramState::None) {
         flashingPivot->SetVisibility(false);
+    }
+
+    if (auto ui = dynamic_cast<StateDisplay*>(UIManager::Get()->GetUI("StateDisplay"))) {
+        ui->UpdateText(GetProgramStatePlainText(programState));
     }
 
     LOG(LogType::DEBUG, "Changed Program State: {}", static_cast<uint16_t>(state));

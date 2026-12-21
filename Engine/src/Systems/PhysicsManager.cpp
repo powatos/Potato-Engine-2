@@ -91,6 +91,7 @@ PhysicsManager::PhysicsManager() {
 }
 
 void PhysicsManager::Internal_TickPhysics(float dt) {
+    return;
     const World* world = GameInstance::Get()->GetWorld();
     const ActorPool& actorPool = world->GetAllActors();
 
@@ -687,6 +688,7 @@ auto PhysicsManager::DoSweep(BoxHitbox* box, Hitbox* h2, float t) -> SweepManifo
     const auto h2Center = h2->Position + h2->Velocity * localTime;
     const auto h2Rotation = h2->Rotation + h2->AngularVelocity * localTime;
 
+    return {};
 }
 
 auto PhysicsManager::DoSweep(CircleHitbox* h1, CircleHitbox* h2, float t) -> SweepManifold {

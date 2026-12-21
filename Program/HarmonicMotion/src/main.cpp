@@ -16,6 +16,7 @@
 #include <memory>
 
 #include "Core/IWindowController.hpp"
+#include "UI/StateDisplay.hpp"
 #include "UI/TextElement.hpp"
 #include "UI/UIManager.hpp"
 #include "Util/GameplayUtil.hpp"
@@ -52,6 +53,8 @@ int main()
 
     /// UI SETUP
     UIManager* uim = UIManager::Get();
+
+    auto* stateDisplay = uim->AddUI<StateDisplay>("StateDisplay");
 
     /// DEBUG
 

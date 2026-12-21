@@ -45,6 +45,7 @@
     "$defs": {
         "UIVector": {
             "type": "array",
+            "$comment": "scale.x, scale.y, offset.x, offset.y",
             "items": {
                 "type": "number"
             },
@@ -53,6 +54,7 @@
         },
         "Color": {
             "type": "array",
+            "$comment": "r, g, b, a",
             "items": {
                 "type": "integer",
                 "minimum": 0,
