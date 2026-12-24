@@ -1,5 +1,6 @@
 /** @file Hitbox.hpp */
 #pragma once
+#include "HitResult.hpp"
 #include "Util/Vector2.hpp"
 
 enum class HitboxShape
@@ -57,6 +58,8 @@ struct Hitbox
     bool UseAsymmetricGravity;
     HitboxMovability Movability;
     CollisionType CollisionResponse;
+
+    void Internal_FireHit(const HitResult& hit);
 
     virtual Hitbox* clone() const = 0;
 };

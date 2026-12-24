@@ -37,3 +37,7 @@ void Hitbox::ClearForces() {
     Forces = Vector2(0.f, 0.f);
 }
 
+void Hitbox::Internal_FireHit(const HitResult& hit) {
+    // forward to actor
+}
+

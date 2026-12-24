@@ -122,6 +122,13 @@ struct Vector2
     }
 
     /**
+     * @brief cross product of two vectors
+     */
+    inline float Cross(const Vector2& other) const {
+        return x * other.y - y * other.x;
+    }
+
+    /**
      * @brief [magnitude](https://en.wikipedia.org/wiki/Euclidean_vector#Length) of vector
      */
     inline float Magnitude() const {
