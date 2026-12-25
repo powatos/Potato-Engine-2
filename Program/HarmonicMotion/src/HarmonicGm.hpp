@@ -1,5 +1,7 @@
 /** @file "HarmonicGm.hpp" */
 #pragma once
+#include <typeindex>
+
 #include "Enums.hpp"
 #include "Actors/Block.hpp"
 #include "Core/Gamemode.hpp"
@@ -17,15 +19,16 @@ public:
     void BeginPlay() override;
 
     HarmonicGM();
+    void GenerateFlashingActors();
 
-    Pivot* PlacePivot(const Vector2& worldPos) const;
-    Rod* PlaceRod(const Vector2& worldPos) const;
-    SurfaceBlock* PlaceSurface(const Vector2& worldPos) const;
+    template<typename T>
+    T* PlaceObject(const Vector2& worldPos) const;
 
-    bool ResizeRod(const Vector2& worldPos);
-    bool StartResizingRod(Rod* rod);
-    bool ResizeSurface(const Vector2& worldPos);
-    bool StartResizingSurfaceBlock(SurfaceBlock* surfaceBlock);
+    template<typename T>
+    bool ResizeObject(const Vector2& worldPos);
+
+    template<typename T>
+    bool StartResizingObject(T* obj);
 
     ProgramState GetProgramState() const;
     bool ChangeProgramState(ProgramState state); ///< @returns Whether change was successful or not
@@ -41,10 +44,18 @@ private:
     ProgramState programState;
     bool bProgramStateLocked;
 
-    Rod* currentResizingRod;
-    SurfaceBlock* currentResizingSurfaceBlock;
+    Actor* currentResizingObject;
 
-    Pivot* flashingPivot;
-    SurfaceBlock* flashingSurfaceBlock;
+    Actor* flashingObject;
+    std::unordered_map<std::type_index, Actor*> flashingActors;
 
+    template<typename T>
+    T* GetFlashingObject() const {
+        const auto it = flashingActors.find(typeid(T));
+        if (it == flashingActors.end()) {
+            return nullptr;
+        }
+
+        return dynamic_cast<T*>(it->second);
+    }
 };

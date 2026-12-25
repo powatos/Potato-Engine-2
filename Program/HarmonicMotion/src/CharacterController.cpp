@@ -111,50 +111,47 @@ void CharacterController::MouseClicked() {
     switch (gm->GetProgramState()) {
         case ProgramState::PlacingPivot: {
 
-            if (auto* pivot = gm->PlacePivot(worldPos)) {
+            if (auto* pivot = gm->PlaceObject<Pivot>(worldPos)) {
                 gm->UnlockProgramState();
                 gm->ChangeProgramState(ProgramState::None);
             }
 
             break;
         }
-
         case ProgramState::PlacingRod: {
 
-            if (auto* rod = gm->PlaceRod(worldPos)) {
+            if (auto* rod = gm->PlaceObject<Rod>(worldPos)) {
                 gm->UnlockProgramState();
                 gm->ChangeProgramState(ProgramState::ResizingRod);
                 gm->LockProgramState();
 
-                gm->StartResizingRod(rod);
+                gm->StartResizingObject(rod);
+            }
+
+            break;
+        }
+        case ProgramState::PlacingSurface: {
+            if (auto* block = gm->PlaceObject<SurfaceBlock>(worldPos)) {
+                gm->UnlockProgramState();
+                gm->ChangeProgramState(ProgramState::ResizingSurface);
+                gm->LockProgramState();
+
+                gm->StartResizingObject(block);
             }
 
             break;
         }
 
         case ProgramState::ResizingRod: {
-            if (gm->ResizeRod(worldPos)) {
+            if (gm->ResizeObject<Rod>(worldPos)) {
                 gm->UnlockProgramState();
                 gm->ChangeProgramState(ProgramState::None);
             }
 
             break;
         }
-
-        case ProgramState::PlacingSurface: {
-            if (auto* block = gm->PlaceSurface(worldPos)) {
-                gm->UnlockProgramState();
-                gm->ChangeProgramState(ProgramState::ResizingSurface);
-                gm->LockProgramState();
-
-                gm->StartResizingSurfaceBlock(block);
-            }
-
-            break;
-        }
-
         case ProgramState::ResizingSurface: {
-            if (gm->ResizeSurface(worldPos)) {
+            if (gm->ResizeObject<SurfaceBlock>(worldPos)) {
                 gm->UnlockProgramState();
                 gm->ChangeProgramState(ProgramState::None);
             }
