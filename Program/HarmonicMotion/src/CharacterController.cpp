@@ -16,23 +16,7 @@
 
 SET_DEFAULT_SUBCLASS(PlayerController, CharacterController)
 
-static BindingsT Keybindings{
-    {
-        {"moveUp", {Keycode::ArrowUp, InputType::Ongoing}},
-        {"moveDown", {Keycode::ArrowDown, InputType::Ongoing}},
-        {"moveLeft", {Keycode::ArrowLeft, InputType::Ongoing}},
-        {"moveRight", {Keycode::ArrowRight, InputType::Ongoing}},
 
-        {"zoomIn", {Keycode::RBracket, InputType::Impulse}},
-        {"zoomOut", {Keycode::LBracket, InputType::Impulse}},
-
-        {"click", {Keycode::Mouse1, InputType::Impulse}},
-        {"showKeybinds", {Keycode::K, InputType::Impulse}},
-
-        {"togglePivotPlaceMode", {Keycode::A, InputType::Impulse}},
-        {"toggleRodPlaceMode", {Keycode::R, InputType::Impulse}}
-    }
-};
 
 CharacterController::CharacterController() {
 
@@ -40,6 +24,23 @@ CharacterController::CharacterController() {
     moveSpeed = 3.f;
 
     zoomSpeed = 0.1f;
+
+    Keybindings = {
+        {"moveUp", {Keycode::ArrowUp, InputType::Ongoing, &CharacterController::MoveUp}},
+        {"moveDown", {Keycode::ArrowDown, InputType::Ongoing, &CharacterController::MoveDown}},
+        {"moveLeft", {Keycode::ArrowLeft, InputType::Ongoing, &CharacterController::MoveLeft}},
+        {"moveRight", {Keycode::ArrowRight, InputType::Ongoing, &CharacterController::MoveRight}},
+
+        {"zoomIn", {Keycode::RBracket, InputType::Impulse, &CharacterController::ZoomIn}},
+        {"zoomOut", {Keycode::LBracket, InputType::Impulse, &CharacterController::ZoomOut}},
+
+        {"click", {Keycode::Mouse1, InputType::Impulse, &CharacterController::MouseClicked}},
+        {"showKeybinds", {Keycode::K, InputType::Impulse, &CharacterController::ToggleKeybindsVisibility}},
+
+        {"togglePivotPlaceMode", {Keycode::A, InputType::Impulse, &CharacterController::TogglePivotPlaceMode}},
+        {"toggleRodPlaceMode", {Keycode::R, InputType::Impulse, &CharacterController::ToggleRodPlaceMode}},
+        {"toggleBlockPlaceMode", {Keycode::B, InputType::Impulse, &CharacterController::ToggleSurfacePlaceMode}}
+    };
 
 }
 
@@ -83,6 +84,23 @@ void CharacterController::ToggleRodPlaceMode() {
     gm->LockProgramState();
 }
 
+void CharacterController::ToggleSurfacePlaceMode() {
+    GameInstance* instance = GameInstance::Get();
+    auto* gm = dynamic_cast<HarmonicGM*>(instance->GetGamemode());
+
+    if (gm->GetProgramState() == ProgramState::PlacingSurface) {
+        gm->UnlockProgramState();
+        gm->ChangeProgramState(ProgramState::None);
+        return;
+    }
+
+    if (gm->IsProgramStateLocked()) { return; }
+
+    gm->ChangeProgramState(ProgramState::PlacingSurface);
+    gm->LockProgramState();
+
+}
+
 void CharacterController::MouseClicked() {
     GameInstance* instance = GameInstance::Get();
     auto* gm = dynamic_cast<HarmonicGM*>(instance->GetGamemode());
@@ -123,6 +141,27 @@ void CharacterController::MouseClicked() {
             break;
         }
 
+        case ProgramState::PlacingSurface: {
+            if (auto* block = gm->PlaceSurface(worldPos)) {
+                gm->UnlockProgramState();
+                gm->ChangeProgramState(ProgramState::ResizingSurface);
+                gm->LockProgramState();
+
+                gm->StartResizingSurfaceBlock(block);
+            }
+
+            break;
+        }
+
+        case ProgramState::ResizingSurface: {
+            if (gm->ResizeSurface(worldPos)) {
+                gm->UnlockProgramState();
+                gm->ChangeProgramState(ProgramState::None);
+            }
+
+            break;
+        }
+
         default:
             break;
     }
@@ -140,34 +179,16 @@ void CharacterController::SetupInputBindings() {
 
     auto InputController = PotatoEngine::GetInputController();
 
-    auto getKeybindEntry = [](std::string_view name) {
-        return std::ranges::find_if(Keybindings, [name](const auto& pair) {
-            return pair.first == name;
-        });
-    };
+    for (const auto& [name, info] : Keybindings) {
+        InputController->RegisterInputBinding(InputBinding(
+            std::get<0>(info),
+            std::get<1>(info),
+            std::string(name),
+            this,
+            std::get<2>(info)
+        ));
 
-    auto gen = [this, &getKeybindEntry](std::string_view name, void(CharacterController::*func)()) {
-        const auto it = getKeybindEntry(name);
-        if (it == Keybindings.end()) { LOG(LogType::ERROR, "No keybinding found for bind: {}", name); }
-
-        return InputBinding(std::get<0>(it->second), std::get<1>(it->second), std::string(name), this, func);
-    };
-
-    InputController->RegisterInputBinding({
-        gen("moveUp", &CharacterController::MoveUp),
-        gen("moveDown", &CharacterController::MoveDown),
-        gen("moveLeft", &CharacterController::MoveLeft),
-        gen("moveRight", &CharacterController::MoveRight),
-
-        gen("zoomIn", &CharacterController::ZoomIn),
-        gen("zoomOut", &CharacterController::ZoomOut),
-
-        gen("click", &CharacterController::MouseClicked),
-        gen("showKeybinds", &CharacterController::ToggleKeybindsVisibility),
-
-        gen("togglePivotPlaceMode", &CharacterController::TogglePivotPlaceMode),
-        gen("toggleRodPlaceMode", &CharacterController::ToggleRodPlaceMode)
-    });
+    }
 
 }
 

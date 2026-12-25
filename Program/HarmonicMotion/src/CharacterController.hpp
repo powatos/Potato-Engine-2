@@ -11,7 +11,9 @@
 enum class InputType;
 enum class Keycode;
 
-using BindingsT = std::vector<std::pair<std::string_view, std::tuple<Keycode, InputType>>>;
+class CharacterController;
+
+using BindingsT = std::vector<std::pair<std::string_view, std::tuple<Keycode, InputType, void(CharacterController::*)()>>>;
 
 class CharacterController : public PlayerController
 {
@@ -28,11 +30,14 @@ protected:
     void Tick(float dt) override;
 
 private:
+    BindingsT Keybindings;
+
     float moveSpeed;
     float zoomSpeed;
 
     void TogglePivotPlaceMode();
     void ToggleRodPlaceMode();
+    void ToggleSurfacePlaceMode();
 
     void MoveUp();
     void MoveDown();

@@ -6,8 +6,6 @@
 
 Pivot::Pivot() {
 
-    LOG(LogType::INFO, "Pivot spawned");
-
     hitbox->Movability = HitboxMovability::Static;
     hitbox->SimulateGravity = false;
     hitbox->CollisionResponse = CollisionType::Overlap;

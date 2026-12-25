@@ -3,6 +3,7 @@
 #include "HarmonicGm.hpp"
 
 #include "Actors/Pivot.hpp"
+#include "Actors/SurfaceBlock.hpp"
 #include "Core/GameInstance.hpp"
 #include "Debug/Log.hpp"
 
@@ -33,7 +34,13 @@ void HarmonicGM::BeginPlay() {
     flashingPivot = world->SpawnActor<Pivot>();
     flashingPivot->SetVisibility(false);
     flashingPivot->SetTransparency(0.3f);
+    flashingPivot->hitbox->CollisionResponse = CollisionType::None;
     flashingPivot->enabled = false;
+
+    flashingSurfaceBlock = world->SpawnActor<SurfaceBlock>();
+    flashingSurfaceBlock->SetVisibility(false);
+    flashingSurfaceBlock->simpleColor.A = static_cast<std::uint8_t>(255 * 0.3);
+    flashingSurfaceBlock->hitbox->CollisionResponse = CollisionType::Overlap;
 
 }
 
@@ -49,6 +56,7 @@ Pivot* HarmonicGM::PlacePivot(const Vector2& worldPos) const {
 
     if (GameplayHelper::GetOverlappingActors(p).size() > 2) {
         world->DestroyActor(p);
+        LOG(LogType::INFO, "Placing pivot failed; pivot destroyed;");
         return nullptr;
     }
 
@@ -73,6 +81,7 @@ Rod* HarmonicGM::PlaceRod(const Vector2& worldPos) const {
     }
 
     if (targetPivot == nullptr) {
+        LOG(LogType::INFO, "Rod targeting failed");
         return nullptr;
     }
 
@@ -85,19 +94,44 @@ Rod* HarmonicGM::PlaceRod(const Vector2& worldPos) const {
 
 }
 
-bool HarmonicGM::ResizeRod(const Vector2& worldPos) {
-    if (programState != ProgramState::ResizingRod) { return false; }
+SurfaceBlock* HarmonicGM::PlaceSurface(const Vector2& worldPos) const {
+    if (programState != ProgramState::PlacingSurface) { return nullptr; }
 
     GameInstance* instance = GameInstance::Get();
     World* world = instance->GetWorld();
 
-    const auto overlaps = GameplayHelper::GetOverlappingActors(worldPos);
+    auto* block = world->SpawnActor<SurfaceBlock>(worldPos);
+    // block->hitbox->AddLocalOffset(block->hitbox->Size * Vector2(-.5,.5));
+
+    // flashing
+    auto _ = GameplayHelper::GetOverlappingActors(block, true);
+    if (_.size() > 1) {
+        world->DestroyActor(block);
+        return nullptr;
+    }
+
+    flashingSurfaceBlock->SetVisibility(false);
+
+    return block;
+
+}
+
+bool HarmonicGM::ResizeRod(const Vector2& worldPos) {
+    if (programState != ProgramState::ResizingRod) { return false; }
+    if (!currentResizingRod) { return false; }
+
+    GameInstance* instance = GameInstance::Get();
+    World* world = instance->GetWorld();
+
+    const auto overlaps = GameplayHelper::GetOverlappingActors(currentResizingRod, true);
 
     // camera
     if (overlaps.size() > 1) {
+        LOG(LogType::INFO, "Rod resizing failed");
         return false;
     }
 
+    currentResizingRod->EndPoint = worldPos;
     currentResizingRod = nullptr;
     return true;
 
@@ -111,6 +145,41 @@ bool HarmonicGM::StartResizingRod(Rod* rod) {
     return true;
 }
 
+bool HarmonicGM::ResizeSurface(const Vector2& worldPos) {
+    if (programState != ProgramState::ResizingSurface) { return false; }
+    if (!currentResizingSurfaceBlock) { return false; }
+
+    GameInstance* instance = GameInstance::Get();
+    World* world = instance->GetWorld();
+
+    const auto overlaps = GameplayHelper::GetOverlappingActors(currentResizingSurfaceBlock, true);
+
+    // camera
+    if (overlaps.size() > 1) {
+        LOG(LogType::INFO, "Surface resizing failed");
+        return false;
+    }
+
+    currentResizingSurfaceBlock->ResizeToCorner(worldPos);
+
+    if (currentResizingSurfaceBlock->hitbox->Size.x == 0.f || currentResizingSurfaceBlock->hitbox->Size.y == 0.f) {
+        world->DestroyActor(currentResizingSurfaceBlock);
+        LOG(LogType::INFO, "Resizing surface caused flat width; surface destroyed");
+    }
+
+    currentResizingSurfaceBlock = nullptr;
+    return true;
+
+}
+
+bool HarmonicGM::StartResizingSurfaceBlock(SurfaceBlock* surfaceBlock) {
+    if (programState != ProgramState::ResizingSurface) { return false; }
+    if (!surfaceBlock) { return false; }
+
+    currentResizingSurfaceBlock = surfaceBlock;
+    return true;
+}
+
 
 void HarmonicGM::Tick(float dt) {
     Tickable::Tick(dt);
@@ -118,26 +187,36 @@ void HarmonicGM::Tick(float dt) {
     GameInstance* instance = GameInstance::Get();
     World* world = instance->GetWorld();
 
-    switch (programState) {
-        case (ProgramState::PlacingPivot): {
-            const Vector2 mouseWorldPos = GameplayHelper::CastScreenToWorldVec(
-                PotatoEngine::GetInputController()->GetMousePosition(),
-                instance->GetPlayerController()->GetCamera()
-            );
-            flashingPivot->hitbox->Position = mouseWorldPos + flashingPivot->hitbox->Size * Vector2(-.5,.5);
+    const Vector2 mouseWorldPos = GameplayHelper::CastScreenToWorldVec(
+        PotatoEngine::GetInputController()->GetMousePosition(),
+        instance->GetPlayerController()->GetCamera()
+    );
 
+    switch (programState) {
+        case ProgramState::PlacingPivot: {
+            flashingPivot->hitbox->Position = mouseWorldPos + flashingPivot->hitbox->Size * Vector2(-.5,.5);
             flashingPivot->SetVisibility(true);
+
             break;
         }
 
-        case (ProgramState::ResizingRod): {
-            const Vector2 mouseWorldPos = GameplayHelper::CastScreenToWorldVec(
-                PotatoEngine::GetInputController()->GetMousePosition(),
-                instance->GetPlayerController()->GetCamera()
-            );
-
+        case ProgramState::ResizingRod: {
             currentResizingRod->EndPoint = mouseWorldPos;
 
+            break;
+        }
+
+        case ProgramState::PlacingSurface: {
+            flashingSurfaceBlock->SetCornerPosition(mouseWorldPos);
+            flashingSurfaceBlock->SetVisibility(true);
+
+            break;
+        }
+
+        case ProgramState::ResizingSurface: {
+            currentResizingSurfaceBlock->ResizeToCorner(mouseWorldPos);
+
+            break;
         }
 
         default:
@@ -164,7 +243,7 @@ bool HarmonicGM::ChangeProgramState(ProgramState state) {
         ui->UpdateText(GetProgramStatePlainText(programState));
     }
 
-    LOG(LogType::DEBUG, "Changed Program State: {}", GetProgramStatePlainText(state));
+    LOG(LogType::INFO, "Changed Program State: {}", GetProgramStatePlainText(state));
     return true;
 }
 

@@ -30,6 +30,8 @@ int Engine::main() {
     namespace stdc = std::chrono;
     using ms = stdc::milliseconds;
 
+    bool FIRST_TICK = true;
+
     LOG(LogType::VITAL, "Engine main loop started");
     
     GameInstance* Instance = GameInstance::Get();
@@ -64,6 +66,11 @@ int Engine::main() {
 
         if (dt >= 0.5f) { dt = 0.5f; } // clamp max dt
 
+        if (FIRST_TICK) {
+            FIRST_TICK = false;
+            goto FinishTicks;
+        }
+
         {
             tickManager->Fire(dt, TickGroup::PreInput);
 
@@ -81,6 +88,7 @@ int Engine::main() {
             tickManager->Fire(dt, TickGroup::PostRender);
         }
 
+FinishTicks:
         auto end = stdc::steady_clock::now();
         auto tickDuration = stdc::duration_cast<ms>(end - currentTick);
 

@@ -17,13 +17,15 @@ add_executable(HarmonicMotion
 
 	src/Enums.hpp
 
-	src/Actors/MassType.cpp
-	src/Actors/MassType.hpp
+	src/Actors/BlockMass.cpp
+	src/Actors/BlockMass.hpp
 
 	src/UI/StateDisplay.cpp
 	src/UI/StateDisplay.hpp
 	src/UI/KeybindsDisplay.cpp
 	src/UI/KeybindsDisplay.hpp
+	src/Actors/SurfaceBlock.cpp
+	src/Actors/SurfaceBlock.hpp
 )
 
 target_include_directories(HarmonicMotion PRIVATE

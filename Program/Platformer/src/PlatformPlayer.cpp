@@ -23,7 +23,7 @@ PlatformPlayer::PlatformPlayer() {
 
     hitbox->UseAsymmetricGravity = true;
 
-    Size = Vector2(5, 10);
+    hitbox->Size = Vector2(5, 10);
     SetZIndex(5);
 }
 

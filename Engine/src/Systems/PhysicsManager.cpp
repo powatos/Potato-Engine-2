@@ -1,7 +1,9 @@
 /** @file PhysicsManager.cpp */
 
 #include <limits>
-#include <unordered_map>
+#include <array>
+#include <unordered_set>
+#include <ranges>
 
 #include "Game/Actor.hpp"
 #include "Game/Hitbox.hpp"
@@ -13,8 +15,6 @@
 
 #include "PhysicsManager.hpp"
 
-#include <ranges>
-#include <unordered_set>
 
 namespace {
     struct SweepManifoldHash {
@@ -154,7 +154,7 @@ PhysicsManager::PhysicsManager() {
 }
 
 void PhysicsManager::Internal_TickPhysics(float dt) {
-    // return;
+    return;
     const World* world = GameInstance::Get()->GetWorld();
     const ActorPool& actorPool = world->GetAllActors();
 
@@ -269,7 +269,7 @@ void PhysicsManager::Internal_TickPhysics(float dt) {
         sweep.h2->Internal_FireHit(b);
     }
 
-    // reset forces
+    ResetForcesAndTorques();
 
 }
 
@@ -584,6 +584,9 @@ void PhysicsManager::AdvanceHitboxes(double toi) {
 void PhysicsManager::CorrectCollisions(std::vector<ContactManifold> contacts) {
     for (std::size_t _{}; _ < CollisionCorrectionIterationCount; ++_) {
         for (auto& contact : contacts) {
+
+            if (!contact.isContact) { continue; }
+
             for (size_t i{}; i < contact.ContactPoints.size(); ++i) {
                 const auto& q = contact.ContactPoints[i];
                 const auto& h1 = contact.contact[0];
@@ -642,6 +645,8 @@ void PhysicsManager::CorrectPenetrations(std::vector<ContactManifold> contacts) 
 
     for (size_t _{}; _ < PenetrationCorrectionIterationCount; ++_) {
         for (const auto& contact : contacts) {
+
+            if (!contact.isContact) { continue; }
 
             for (size_t i{}; i < contact.Penetrations.size(); ++i) {
                 const auto& q = contact.ContactPoints[i];
@@ -827,6 +832,7 @@ auto PhysicsManager::ContactCheck(CircleHitbox* h1, CircleHitbox* h2) -> Contact
         return { std::vector{static_cast<Hitbox*>(h1), static_cast<Hitbox*>(h2)}, query.normal, std::vector{(query.q1 + query.q2)/2}, std::vector{-query.signedSeparation} };
     }
 
+    return {.isContact = false};
 }
 
 auto PhysicsManager::RectContactClip(BoxHitbox* b1, BoxHitbox* b2) -> TwoPointNormal {
@@ -1101,6 +1107,15 @@ void PhysicsManager::CorrectPenetrationsPostResolution(const std::vector<SweepMa
     }
 
     CorrectPenetrations(contacts);
+}
+
+void PhysicsManager::ResetForcesAndTorques() {
+    const auto world = GameInstance::Get()->GetWorld();
+
+    for (const auto& actor : world->GetAllActors()) {
+        actor->hitbox->Forces = Vector2();
+        actor->hitbox->Torques = 0.f;
+    }
 }
 
 #pragma endregion Resolution

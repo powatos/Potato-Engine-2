@@ -2,7 +2,7 @@
 
 #include "Rod.hpp"
 
-#include "MassType.hpp"
+#include "BlockMass.hpp"
 #include "Pivot.hpp"
 
 void Rod::Tick(float dt) {

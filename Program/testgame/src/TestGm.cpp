@@ -18,7 +18,7 @@ void PlatformerGamemode::BeginPlay() {
 
     // work();
     // computeWork();
-    randomTerrain();
+    // randomTerrain();
 
     // UIManager* uim = UIManager::Get();
     // pgb = uim->AddUI<ProgressBarElement>("playBar", uim->RootWidget);

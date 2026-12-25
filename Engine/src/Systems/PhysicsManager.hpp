@@ -129,4 +129,6 @@ private:
     void ResolveCollisions(const std::vector<SweepManifold>& sweeps);
     void CorrectPenetrationsPostResolution(const std::vector<SweepManifold>& sweeps);
 
+    void ResetForcesAndTorques();
+
 };

@@ -81,6 +81,16 @@ int main()
             e->SetPtSize(e->GetPtSize() + 1);
         }
     ));
+    PotatoEngine::GetInputController()->RegisterInputBinding(InputBinding(
+        Keycode::R,
+        InputType::Ongoing,
+        "ResetPosition",
+        []() -> void {
+            auto p = GameInstance::Get()->GetPlayerController()->GetPlayer();
+            p->hitbox->Position = Vector2(10, 10);
+            LOG(LogType::DEBUG, "Reset Position!");
+        }
+    ));
 
     /// PLAY
     engine.BeginPlay();

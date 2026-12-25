@@ -52,6 +52,7 @@ struct Color
      */
     inline static constexpr Color BLANK() { return Color(0x0); }
 
+
     /**
      * @brief a raw 32-bit integer representation of the color with alpha as the most significant byte
      */

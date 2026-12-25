@@ -56,13 +56,13 @@ void Raycast::Cast(HitResult& outHit) {
         HitResult hit;
         ComputeRaycast(actor, hit);
 
-        if (hit.hitActor != nullptr && hit.ray_param < outHit.ray_param) {
+        if (hit.otherHitbox != nullptr && hit.ray_param < outHit.ray_param) {
             outHit = hit;
         }
 
     }
 
-    if (outHit.hitActor != nullptr) {
+    if (outHit.otherHitbox != nullptr) {
         outHit.distance = outHit.ray_param * ray.Magnitude();
     }
 
@@ -76,7 +76,7 @@ void Raycast::Cast(HitResult& outHit) {
 }
 
 void Raycast::ComputeRaycast(Actor* actor, HitResult& outHit) {
-    outHit.hitActor = nullptr;
+    outHit.otherHitbox = nullptr;
 
     const Vector2 actorPos = actor->hitbox->Position;
     const Vector2 boxMax = actorPos + actor->hitbox->Size * Vector2(1.f,-1.f);
@@ -136,7 +136,7 @@ void Raycast::ComputeRaycast(Actor* actor, HitResult& outHit) {
 
     
     
-    outHit.hitActor = actor;
+    outHit.otherHitbox = actor->hitbox;
     outHit.hitPosition = origin + ray * tMin;
     outHit.hitNormal = normal;
     outHit.ray_param = tMin;

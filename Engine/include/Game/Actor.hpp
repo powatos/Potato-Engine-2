@@ -137,5 +137,5 @@ template<std::derived_from<Hitbox> T>
 T* Actor::SetHitboxType() {
     delete hitbox;
     hitbox = new T();
-    return hitbox;
+    return static_cast<T*>(hitbox);
 }

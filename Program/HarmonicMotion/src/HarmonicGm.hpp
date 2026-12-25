@@ -1,11 +1,13 @@
 /** @file "HarmonicGm.hpp" */
 #pragma once
 #include "Enums.hpp"
+#include "Actors/Block.hpp"
 #include "Core/Gamemode.hpp"
 #include "Core/Tickable.hpp"
 #include "Util/Vector2.hpp"
 
 
+class SurfaceBlock;
 class Rod;
 class Pivot;
 
@@ -18,17 +20,18 @@ public:
 
     Pivot* PlacePivot(const Vector2& worldPos) const;
     Rod* PlaceRod(const Vector2& worldPos) const;
+    SurfaceBlock* PlaceSurface(const Vector2& worldPos) const;
 
     bool ResizeRod(const Vector2& worldPos);
     bool StartResizingRod(Rod* rod);
+    bool ResizeSurface(const Vector2& worldPos);
+    bool StartResizingSurfaceBlock(SurfaceBlock* surfaceBlock);
 
     ProgramState GetProgramState() const;
-    /// @returns Whether change was successful or not
-    bool ChangeProgramState(ProgramState state);
+    bool ChangeProgramState(ProgramState state); ///< @returns Whether change was successful or not
 
     bool IsProgramStateLocked() const;
-    /// @returns Whether lock was successful or not
-    bool LockProgramState();
+    bool LockProgramState(); ///< @returns Whether lock was successful or not
     void UnlockProgramState();
 
 protected:
@@ -39,7 +42,9 @@ private:
     bool bProgramStateLocked;
 
     Rod* currentResizingRod;
+    SurfaceBlock* currentResizingSurfaceBlock;
 
     Pivot* flashingPivot;
+    SurfaceBlock* flashingSurfaceBlock;
 
 };

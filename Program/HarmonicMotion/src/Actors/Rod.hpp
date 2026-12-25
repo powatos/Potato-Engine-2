@@ -3,7 +3,7 @@
 
 #include "Actors/Block.hpp"
 
-class MassType;
+class BlockMass;
 class Pivot;
 
 class Rod : public Block
@@ -17,7 +17,7 @@ public:
 
 
     Pivot* Head;
-    MassType* Object;
+    BlockMass* Object;
 
     Vector2 EndPoint;
     float Length;

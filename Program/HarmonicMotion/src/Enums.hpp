@@ -9,12 +9,15 @@
 
 enum class ProgramState : uint16_t
 {
-   None = 0,
+    None = 0,
 
-   PlacingPivot,
+    PlacingPivot,
 
-   PlacingRod,
-   ResizingRod
+    PlacingRod,
+    ResizingRod,
+
+    PlacingSurface,
+    ResizingSurface
 };
 
 inline constexpr auto ProgramStatePlainText =
@@ -22,7 +25,9 @@ inline constexpr auto ProgramStatePlainText =
         {ProgramState::None, ""},
         {ProgramState::PlacingPivot, "Placing Pivot"},
         {ProgramState::PlacingRod, "Placing Rod"},
-        {ProgramState::ResizingRod, "Resizing Rod"}
+        {ProgramState::ResizingRod, "Resizing Rod"},
+        {ProgramState::PlacingSurface, "Placing Surface"},
+        {ProgramState::ResizingSurface, "Resizing Surface"}
     }
 );
 
