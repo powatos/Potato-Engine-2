@@ -21,8 +21,12 @@ void KeybindsDisplay::Setup() {
     float size = 0.f;
     float pos = 0.f;
 
-    int i = 0;
     for (const auto& [name, tup] : dynamic_cast<CharacterController*>(GameInstance::Get()->GetPlayerController())->GetKeybindMap() ) {
+        if (name.empty()) {
+            pos += size;
+            continue;
+        }
+
         auto text = uim->AddUI<TextElement>("display_"+std::string(name), this);
         text->SetText(std::string(name) + " - " + std::string(GetKeycodePlainText(std::get<0>(tup))) );
         text->SetScreenSize(UIVector(1.0, 0, 0, size));
@@ -33,7 +37,6 @@ void KeybindsDisplay::Setup() {
         size = text->GetScreenSize().offset.y;
         pos += size;
 
-        ++i;
     }
 
 }

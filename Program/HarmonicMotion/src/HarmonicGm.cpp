@@ -11,13 +11,23 @@
 #include "Core/InputController.hpp"
 #include "Util/GameplayHelper.hpp"
 
-#include <chrono>
-#include <algorithm>
-
 #include "UI/StateDisplay.hpp"
 #include "UI/UIManager.hpp"
 
 SET_DEFAULT_SUBCLASS(Gamemode, HarmonicGM)
+
+namespace
+{
+    Actor* GetSelectedActor(ObjectVariant obj) {
+        return std::visit([](auto concreteActor) -> Actor* {
+            if constexpr (std::is_same_v<decltype(concreteActor), std::monostate>) {
+                return nullptr;
+            } else {
+                return concreteActor;
+            }
+        }, obj);
+    }
+}
 
 HarmonicGM::HarmonicGM() {
     programState = ProgramState::None;
@@ -26,6 +36,13 @@ HarmonicGM::HarmonicGM() {
     currentResizingObject = nullptr;
 
     flashingObject = nullptr;
+
+    overlay = nullptr;
+    overlayTarget = nullptr;
+    isOverlayActive = false;
+
+    SelectionColor = Color(0x55'ff'ff'00);
+    HoverColor = Color(0x55'87'ce'eb);
 }
 
 
@@ -37,7 +54,7 @@ void HarmonicGM::BeginPlay() {
 
 }
 
-template<typename T>
+template<typename T> requires IsValidObject<T>
 T* HarmonicGM::PlaceObject(const Vector2& worldPos) const {
     GameInstance* instance = GameInstance::Get();
     World* world = instance->GetWorld();
@@ -78,12 +95,12 @@ T* HarmonicGM::PlaceObject(const Vector2& worldPos) const {
 
     }
 
-    flashingObject->SetVisibility(false);
+    HideFlashingObject();
     return obj;
 
 }
 
-template<typename T>
+template<typename T> requires IsValidObject<T>
 bool HarmonicGM::ResizeObject(const Vector2& worldPos) {
 
     auto* resizingObj = dynamic_cast<T*>(currentResizingObject);
@@ -128,7 +145,7 @@ bool HarmonicGM::ResizeObject(const Vector2& worldPos) {
 
 }
 
-template<typename T>
+template<typename T> requires IsValidObject<T>
 bool HarmonicGM::StartResizingObject(T* obj) {
     if (!obj) { return false; }
 
@@ -146,6 +163,10 @@ void HarmonicGM::Tick(float dt) {
         PotatoEngine::GetInputController()->GetMousePosition(),
         instance->GetPlayerController()->GetCamera()
     );
+
+    if (isOverlayActive) {
+        overlay->hitbox->Position = overlayTarget->hitbox->Position;
+    }
 
     switch (programState) {
         case ProgramState::PlacingPivot: {
@@ -194,6 +215,69 @@ void HarmonicGM::Tick(float dt) {
 
 }
 
+bool HarmonicGM::SelectObject(Actor* actor) {
+    if (!actor) {
+        SelectedObject = std::monostate{};
+        ShowOverlay(nullptr);
+        LOG(LogType::INFO, "Object Deselected");
+        return false;
+    }
+
+    auto obj = ToVariant(actor);
+
+    if (holds_alternative<std::monostate>(obj)) {
+        LOG(LogType::WARNING, "Unexpected actor tried to select object");
+        return false;
+    }
+
+    SelectedObject = obj;
+
+    ShowOverlay(actor);
+
+    LOG(LogType::INFO, "Object Selected");
+    return true;
+}
+
+bool HarmonicGM::DeleteSelectedObject() {
+    if (holds_alternative<std::monostate>(SelectedObject)) { return false; }
+
+    auto* actor = GetSelectedActor(SelectedObject);
+
+    if (!actor) { return false; }
+
+    GameInstance::Get()->GetWorld()->DestroyActor(actor);
+
+    ShowOverlay(nullptr);
+
+    LOG(LogType::INFO, "Selected object deleted");
+    return true;
+}
+
+
+void HarmonicGM::ShowOverlay(const Actor* actor, bool isSelection) {
+    if (!actor) {
+        overlay->SetVisibility(false);
+        isOverlayActive = false;
+        overlayTarget = nullptr;
+        return;
+    }
+
+    const Color overlayColor = isSelection ? SelectionColor : HoverColor;
+    overlay->simpleColor = overlayColor;
+
+    delete overlay->hitbox;
+    overlay->hitbox = actor->hitbox->clone();
+    overlay->hitbox->Movability = HitboxMovability::Static;
+    overlay->hitbox->CollisionResponse = CollisionType::None;
+
+    overlay->SetZIndex(actor->GetZIndex() + 1);
+
+    overlay->SetVisibility(true);
+    isOverlayActive = true;
+    overlayTarget = actor;
+
+}
+
 #pragma region Program States
 
 ProgramState HarmonicGM::GetProgramState() const {
@@ -204,6 +288,11 @@ bool HarmonicGM::ChangeProgramState(ProgramState state) {
     if (IsProgramStateLocked()) { return false; }
 
     programState = state;
+
+    if (programState != ProgramState::ObjectSelected) {
+        SelectObject(nullptr);
+    }
+
 
     if (auto ui = dynamic_cast<StateDisplay*>(UIManager::Get()->GetUI("StateDisplay"))) {
         ui->UpdateText(GetProgramStatePlainText(programState));
@@ -230,8 +319,38 @@ void HarmonicGM::UnlockProgramState() {
     bProgramStateLocked = false;
 }
 
+void HarmonicGM::HideFlashingObject() const {
+    flashingObject->SetVisibility(false);
+}
+
 #pragma endregion Program States
 
+
+ObjectVariant HarmonicGM::ToVariant(Actor* actor) const {
+    // generalizing this is very annoying
+
+    if (actor == nullptr) {
+        LOG(LogType::ERROR, "Invalid actor passed to construct variant");
+        return std::monostate{};
+    }
+
+    const auto& t = typeid(*actor);
+
+    if (t == typeid(Pivot)) {
+        return static_cast<Pivot*>(actor);
+    }
+    if (t == typeid(BlockMass)) {
+        return static_cast<BlockMass*>(actor);
+    }
+    if (t == typeid(Rod)) {
+        return static_cast<Rod*>(actor);
+    }
+    if (t == typeid(SurfaceBlock)) {
+        return static_cast<SurfaceBlock*>(actor);
+    }
+
+    return std::monostate{};
+}
 
 void HarmonicGM::GenerateFlashingActors() {
 
@@ -253,6 +372,13 @@ void HarmonicGM::GenerateFlashingActors() {
         {typeid(Pivot), flashingPivot},
         {typeid(SurfaceBlock), flashingSurfaceBlock}
     };
+
+    overlay = world->SpawnActor<Actor>();
+    overlay->SetUsingSimpleTexture(true);
+    overlay->simpleColorFill = true;
+    overlay->hitbox->Movability = HitboxMovability::Static;
+    overlay->hitbox->CollisionResponse = CollisionType::None;
+
 }
 
 #pragma region Template Explicit Instantiators
@@ -278,3 +404,4 @@ void HarmonicGM::GenerateFlashingActors() {
 #undef inst
 
 #pragma endregion Template Explicit Instantiators
+

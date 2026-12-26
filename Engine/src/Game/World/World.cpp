@@ -121,25 +121,27 @@ Actor* World::AddToPool(Actor* actor) {
 
 void World::ReorderActorByZIndex(const Actor* actor) {
     if (actor == nullptr) { return; }
+    //
+    // auto from = std::ranges::find(actorPool, actor);
+    // if (from == actorPool.end()) { return; }
+    //
+    // for (auto to = actorPool.begin(); to != actorPool.end(); ++to) {
+    //     if (from == to) { continue; }
+    //
+    //     if (actor->GetZIndex() < (*to)->GetZIndex()) {
+    //         // moves *from to *to in-place
+    //
+    //         if (to < from) {
+    //             std::rotate(to, from, from + 1);
+    //         } else {
+    //             std::rotate(from, from+1, to + 1);
+    //         }
+    //
+    //         return;
+    //     }
+    // }
 
-    auto from = std::ranges::find(actorPool, actor);
-    if (from == actorPool.end()) { return; }
-
-    for (auto to = actorPool.begin(); to != actorPool.end(); ++to) {
-        if (from == to) { continue; }
-
-        if (actor->GetZIndex() < (*to)->GetZIndex()) {
-            // moves *from to *to in-place
-
-            if (to < from) {
-                std::rotate(to, from, from + 1);
-            } else {
-                std::rotate(from, from+1, to + 1);
-            }
-
-            return;
-        }
-    }
+    std::ranges::sort(actorPool, {}, &Actor::GetZIndex);
 
 }
 

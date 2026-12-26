@@ -10,6 +10,7 @@
 enum class ProgramState : uint16_t
 {
     None = 0,
+    ObjectSelected,
 
     PlacingPivot,
 
@@ -23,6 +24,7 @@ enum class ProgramState : uint16_t
 inline constexpr auto ProgramStatePlainText =
     std::to_array<std::pair<ProgramState, std::string_view>>({
         {ProgramState::None, ""},
+        {ProgramState::ObjectSelected, "Object Selection"},
         {ProgramState::PlacingPivot, "Placing Pivot"},
         {ProgramState::PlacingRod, "Placing Rod"},
         {ProgramState::ResizingRod, "Resizing Rod"},

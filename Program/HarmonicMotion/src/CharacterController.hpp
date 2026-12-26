@@ -35,9 +35,13 @@ private:
     float moveSpeed;
     float zoomSpeed;
 
+    void CheckHover();
+
     void TogglePivotPlaceMode();
     void ToggleRodPlaceMode();
     void ToggleSurfacePlaceMode();
+
+    void DeleteSelected();
 
     void MoveUp();
     void MoveDown();
