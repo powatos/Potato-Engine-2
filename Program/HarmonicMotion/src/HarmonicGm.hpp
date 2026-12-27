@@ -37,6 +37,8 @@ public:
     HarmonicGM();
     void GenerateFlashingActors();
 
+    Actor* GetSelectedActor() const;
+
     Color SelectionColor;
     Color HoverColor;
 

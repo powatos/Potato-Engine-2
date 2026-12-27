@@ -93,7 +93,7 @@ void UIManager::LoadWithPreset(Widget* widget, const Preset* preset) {
             if (elementJson.at(".parent") == "this") {
                 parent = widget;
             } else {
-                parent = GetUI(elementJson.at("parent"));
+                parent = GetUI(elementJson.at(".parent"));
             }
 
             WidgetElement* elem = Internal::WidgetElementPresetRegistry::GetRegistry()[typeName](

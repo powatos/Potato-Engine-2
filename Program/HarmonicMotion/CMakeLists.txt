@@ -26,6 +26,8 @@ add_executable(HarmonicMotion
 	src/UI/KeybindsDisplay.hpp
 	src/Actors/SurfaceBlock.cpp
 	src/Actors/SurfaceBlock.hpp
+	src/UI/SelectionInfo.cpp
+	src/UI/SelectionInfo.hpp
 )
 
 target_include_directories(HarmonicMotion PRIVATE

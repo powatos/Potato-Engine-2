@@ -53,4 +53,5 @@ private:
     void MouseClicked();
 
     void ToggleKeybindsVisibility();
+    void ToggleSelectionInfoVisibility();
 };

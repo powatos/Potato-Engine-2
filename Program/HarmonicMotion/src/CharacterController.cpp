@@ -15,6 +15,7 @@
 #include "Core/InputController.hpp"
 #include "Core/PotatoEngine.hpp"
 #include "UI/KeybindsDisplay.hpp"
+#include "UI/SelectionInfo.hpp"
 #include "UI/UIManager.hpp"
 #include "Util/GameplayHelper.hpp"
 #include "Util/UIVector.hpp"
@@ -38,14 +39,15 @@ CharacterController::CharacterController() {
         {"zoomOut", {Keycode::LBracket, InputType::Impulse, &CharacterController::ZoomOut}},
         {"", {}},
         {"click", {Keycode::Mouse1, InputType::Impulse, &CharacterController::MouseClicked}},
-        {"showKeybinds", {Keycode::K, InputType::Impulse, &CharacterController::ToggleKeybindsVisibility}},
+        {"toggleKeybinds", {Keycode::K, InputType::Impulse, &CharacterController::ToggleKeybindsVisibility}},
         {"", {}},
         {"togglePivotPlaceMode", {Keycode::A, InputType::Impulse, &CharacterController::TogglePivotPlaceMode}},
         {"toggleRodPlaceMode", {Keycode::R, InputType::Impulse, &CharacterController::ToggleRodPlaceMode}},
         {"toggleSurfacePlaceMode", {Keycode::B, InputType::Impulse, &CharacterController::ToggleSurfacePlaceMode}},
         {"", {}},
-        {"deleteSelected", {Keycode::X, InputType::Impulse, &CharacterController::DeleteSelected}}
-        // {"resizeSelected", {Keycode::X, InputType::Impulse, &CharacterController::ResizeSelected}}
+        {"deleteSelected", {Keycode::X, InputType::Impulse, &CharacterController::DeleteSelected}},
+        {"", {}},
+        {"toggleSelectionInfo", {Keycode::I, InputType::Impulse, &CharacterController::ToggleSelectionInfoVisibility}}
     };
 
 }
@@ -214,6 +216,10 @@ void CharacterController::MouseClicked() {
             gm->UnlockProgramState();
             gm->ChangeProgramState(ProgramState::None);
 
+            if (auto* info = dynamic_cast<SelectionInfo*>(UIManager::Get()->GetUI("SelectionInfo"))) {
+                info->ChangeSelection(nullptr);
+            }
+
             break;
         }
 
@@ -222,8 +228,14 @@ void CharacterController::MouseClicked() {
             const auto& overlaps = GameplayHelper::GetOverlappingActors(worldPos, true);
             if (overlaps.empty()) { break; }
 
-            if (gm->SelectObject(overlaps[0])) {
+            auto& actor = overlaps[0];
+
+            if (gm->SelectObject(actor)) {
                 gm->ChangeProgramState(ProgramState::ObjectSelected);
+
+                if (auto* info = dynamic_cast<SelectionInfo*>(UIManager::Get()->GetUI("SelectionInfo"))) {
+                    info->ChangeSelection(actor);
+                }
             }
 
             break;
@@ -237,6 +249,12 @@ void CharacterController::MouseClicked() {
 
 void CharacterController::ToggleKeybindsVisibility() {
     if (auto ui = UIManager::Get()->GetUI("KeybindsDisplay")) {
+        ui->ToggleVisibility();
+    }
+}
+
+void CharacterController::ToggleSelectionInfoVisibility() {
+    if (auto ui = UIManager::Get()->GetUI("SelectionInfo")) {
         ui->ToggleVisibility();
     }
 }

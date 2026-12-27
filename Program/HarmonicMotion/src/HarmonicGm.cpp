@@ -16,19 +16,6 @@
 
 SET_DEFAULT_SUBCLASS(Gamemode, HarmonicGM)
 
-namespace
-{
-    Actor* GetSelectedActor(ObjectVariant obj) {
-        return std::visit([](auto concreteActor) -> Actor* {
-            if constexpr (std::is_same_v<decltype(concreteActor), std::monostate>) {
-                return nullptr;
-            } else {
-                return concreteActor;
-            }
-        }, obj);
-    }
-}
-
 HarmonicGM::HarmonicGM() {
     programState = ProgramState::None;
 
@@ -241,7 +228,7 @@ bool HarmonicGM::SelectObject(Actor* actor) {
 bool HarmonicGM::DeleteSelectedObject() {
     if (holds_alternative<std::monostate>(SelectedObject)) { return false; }
 
-    auto* actor = GetSelectedActor(SelectedObject);
+    auto* actor = GetSelectedActor();
 
     if (!actor) { return false; }
 
@@ -379,6 +366,16 @@ void HarmonicGM::GenerateFlashingActors() {
     overlay->hitbox->Movability = HitboxMovability::Static;
     overlay->hitbox->CollisionResponse = CollisionType::None;
 
+}
+
+Actor* HarmonicGM::GetSelectedActor() const {
+    return std::visit([](auto concreteActor) -> Actor* {
+        if constexpr (std::is_same_v<decltype(concreteActor), std::monostate>) {
+            return nullptr;
+        } else {
+            return concreteActor;
+        }
+    }, SelectedObject);
 }
 
 #pragma region Template Explicit Instantiators

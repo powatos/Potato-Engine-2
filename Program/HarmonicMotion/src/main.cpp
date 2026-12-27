@@ -17,6 +17,7 @@
 
 #include "Core/IWindowController.hpp"
 #include "UI/KeybindsDisplay.hpp"
+#include "UI/SelectionInfo.hpp"
 #include "UI/StateDisplay.hpp"
 #include "UI/TextElement.hpp"
 #include "UI/UIManager.hpp"
@@ -57,6 +58,7 @@ int main()
 
     auto* stateDisplay = uim->AddUI<StateDisplay>("StateDisplay");
     auto* keybindsDisplay = uim->AddUI<KeybindsDisplay>("KeybindsDisplay");
+    auto* infoDisplay = uim->AddUI<SelectionInfo>("SelectionInfo");
 
     /// DEBUG
 

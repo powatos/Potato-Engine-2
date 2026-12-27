@@ -1,0 +1,63 @@
+{
+    ".name": "SelectionInfo",
+    "SetScreenSize": [0.3, 0.5, 0, 0],
+    "SetScreenPosition": [0.65, 0, 0, 0],
+    "SetVisibility": false,
+    "elements": {
+        "BoxElement-instances": [
+            {
+                ".name": "Frame",
+                ".parent": "this",
+                "SetScreenPosition": [0, 0, 0, 0],
+                "SetScreenSize": [1, 1, 0, 0],
+                "BorderWeight": 0,
+                "FillColor": [255, 255, 255, 255]
+            }
+        ],
+        "TextElement-instances": [
+            {
+                ".name": "Header",
+                ".parent": "this",
+                "SetVisibility": true,
+                "SetPtSize": 22,
+                "SetText": "Selection Info"
+            },
+            {
+                ".name": "Object Type",
+                ".parent": "Frame"
+            },
+            {
+                ".name": "Mass",
+                ".parent": "Frame"
+            },
+            {
+                ".name": "Size",
+                ".parent": "Frame"
+            },
+            {
+                ".name": "Position",
+                ".parent": "Frame"
+            },
+            {
+                ".name": "Rotation",
+                ".parent": "Frame"
+            },
+            {
+                ".name": "Velocity",
+                ".parent": "Frame"
+            },
+            {
+                ".name": "Net Force",
+                ".parent": "Frame"
+            },
+            {
+                ".name": "Angular Velocity",
+                ".parent": "Frame"
+            },
+            {
+                ".name": "Net Torque",
+                ".parent": "Frame"
+            }
+        ]
+    }
+}
