@@ -24,7 +24,7 @@
 #include "Util/GameplayUtil.hpp"
 #include "Util/TimerManager.hpp"
 
-PROJECT("testgame")
+PROJECT("HarmonicMotion")
 
 int main()
 {

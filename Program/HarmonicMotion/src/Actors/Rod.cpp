@@ -4,12 +4,16 @@
 
 #include "BlockMass.hpp"
 #include "Pivot.hpp"
+#include "Core/GameInstance.hpp"
 
 void Rod::Tick(float dt) {
     Block::Tick(dt);
 
     if (Head == nullptr || Object == nullptr) { return; }
 
+    auto* world = GameInstance::Get()->GetWorld();
+
+    // clamp head of rod to pivot
     if (hitbox->Position != Head->hitbox->Position) {
         hitbox->Position = Head->hitbox->Position;
     }

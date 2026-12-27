@@ -4,6 +4,7 @@
 #include <array>
 #include <unordered_set>
 #include <ranges>
+#include <cmath>
 
 #include "Game/Actor.hpp"
 #include "Game/Hitbox.hpp"
@@ -1073,8 +1074,8 @@ void PhysicsManager::ResolveCollisions(const std::vector<SweepManifold>& sweeps)
                 const float effectiveInvMass =
                     getInvMass(h1) +
                     getInvMass(h2) +
-                    getInvInertia(h1) * std::powf(r1.Cross(contact.contactInfo.CollisionNormal),2) +
-                    getInvInertia(h2) * std::powf(r2.Cross(contact.contactInfo.CollisionNormal),2)
+                    getInvInertia(h1) * std::pow(r1.Cross(contact.contactInfo.CollisionNormal),2.f) +
+                    getInvInertia(h2) * std::pow(r2.Cross(contact.contactInfo.CollisionNormal),2.f)
                 ;
 
                 const float dLambda = (contact.restitutionTargets[j] - relVelNormal)/effectiveInvMass;

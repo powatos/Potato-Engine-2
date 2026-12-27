@@ -150,6 +150,10 @@ void CharacterController::DeleteSelected() {
     if (gm->DeleteSelectedObject()) {
         gm->UnlockProgramState();
         gm->ChangeProgramState(ProgramState::None);
+
+        if (auto* info = dynamic_cast<SelectionInfo*>(UIManager::Get()->GetUI("SelectionInfo"))) {
+            info->ChangeSelection(nullptr);
+        }
     }
 }
 
