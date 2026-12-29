@@ -1,5 +1,7 @@
 /** @file "SelectionInfo.cpp" */
 
+#include <type_traits>
+
 #include "Game/Actor.hpp"
 
 #include "SelectionInfo.hpp"
@@ -56,12 +58,24 @@ void SelectionInfo::TickPostUpdate(float dt) {
     }
 
     auto f = [this](const std::string& name, const auto& text) -> void {
-        textMap[name]->SetText(name + ": " + std::format("{}",text));
+        using T = std::remove_cvref_t<decltype(text)>;
+        static std::unordered_map<T, std::string> cache;
+
+        auto it = cache.find(text);
+
+        if (it == cache.end()) {
+            // todo: test cache with profiler and see how to optimize this into a cref or ref
+            auto val = name + ": " + std::format("{}",text);
+            cache[text] = val;
+            textMap[name]->SetText(val);
+        } else {
+            textMap[name]->SetText(it->second);
+        }
     };
 
     ToggleTextVisibility(true);
 
-    f("Object Type", "???");
+    f("Object Type", std::string("???"));
     f("Mass", selectedActor->hitbox->Mass);
     f("Size", selectedActor->hitbox->Size.ToStringF());
     f("Position", selectedActor->hitbox->Position.ToStringF());
