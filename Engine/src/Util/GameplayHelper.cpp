@@ -21,7 +21,7 @@ Vector2 GameplayHelper::GetAbsoluteScreenVectorPos(const UIVector& UIVecPos) {
 Vector2 GameplayHelper::CastScreenToWorldVec(const Vector2& screenPos, const Camera* camera) {
 
     const auto screenRes = PotatoEngine::GetWindowController()->GetScreenResolution();
-    const auto scaledRes = (screenPos * camera->hitbox->Size ) / screenRes;
+    const auto scaledRes = ((screenPos - screenRes/2) * camera->hitbox->Size ) / screenRes;
 
     const auto res = Vector2 {
         scaledRes.x + camera->hitbox->Position.x,

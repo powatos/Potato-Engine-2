@@ -48,13 +48,10 @@ T* HarmonicGM::PlaceObject(const Vector2& worldPos) const {
 
     T* obj = world->SpawnActor<T>(worldPos);
 
-    if constexpr (!std::is_same_v<T, SurfaceBlock>) {
-        obj->hitbox->AddLocalOffset(obj->hitbox->Size * Vector2(-.5,.5));
-    }
-
     if constexpr (std::is_same_v<T, Rod>) {
         Pivot* targetPivot = nullptr;
 
+        // find target
         for (auto* actor : GameplayHelper::GetOverlappingActors(worldPos, true)) {
             if (auto* currentTarget = dynamic_cast<Pivot*>(actor)) {
                 targetPivot = currentTarget;
@@ -68,8 +65,13 @@ T* HarmonicGM::PlaceObject(const Vector2& worldPos) const {
             return nullptr;
         }
 
-        obj->hitbox->Position = targetPivot->hitbox->Position + Vector2(0.5 * targetPivot->hitbox->Size.x , (obj->hitbox->Size.y - targetPivot->hitbox->Size.y) / 2);
+        obj->hitbox->Position = targetPivot->hitbox->Position;
         static_cast<Rod*>(obj)->Head = targetPivot;
+
+    } else if constexpr (std::is_same_v<T, SurfaceBlock>) {
+
+        static_cast<SurfaceBlock*>(obj)->SetCornerPosition(worldPos);
+
     } else {
 
         // checks for overlap collisions; flashing actors should be set to None collision
@@ -159,7 +161,7 @@ void HarmonicGM::Tick(float dt) {
         case ProgramState::PlacingPivot: {
             auto* flashingPivot = GetFlashingObject<Pivot>();
 
-            flashingPivot->hitbox->Position = mouseWorldPos + flashingPivot->hitbox->Size * Vector2(-.5,.5);
+            flashingPivot->hitbox->Position = mouseWorldPos;
             flashingPivot->SetVisibility(true);
             flashingObject = flashingPivot;
 

@@ -16,6 +16,7 @@ class Rod;
 class Pivot;
 
 // todo: convert other actor members to this variant
+// todo: why am i using a variant
 using ObjectVariant = std::variant<
     std::monostate,
     Pivot*,

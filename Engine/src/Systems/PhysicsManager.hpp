@@ -69,6 +69,11 @@ public:
         bool isContact = true;
     };
 
+    auto DelegateContactCheck(Hitbox* h1, Hitbox* h2) -> ContactManifold; ///< @brief Delegates to a contact check function based on pair shapes
+
+    static DistanceQuery QueryDistance(HitboxTransform<BoxHitbox> box, HitboxTransform<CircleHitbox> circ);
+    static DistanceQuery QueryDistance(HitboxTransform<BoxHitbox> h1, HitboxTransform<BoxHitbox> h2);
+    static DistanceQuery QueryDistance(HitboxTransform<CircleHitbox> c1, HitboxTransform<CircleHitbox> c2);
 
 protected:
     PhysicsManager();
@@ -115,7 +120,6 @@ private:
 
     // CONTACTS
     auto FindCurrentBlockingContacts() -> std::vector<ContactManifold>;
-    auto DelegateContactCheck(Hitbox* h1, Hitbox* h2) -> ContactManifold; ///< @brief Delegates to a contact check function based on pair shapes
     auto ContactCheck(BoxHitbox* h1, BoxHitbox* h2) -> ContactManifold; ///< @brief Checks contact for box-box
     auto ContactCheck(BoxHitbox* h1, CircleHitbox* h2) -> ContactManifold; ///< @brief Checks contact for box-circle
     auto ContactCheck(CircleHitbox* h1, CircleHitbox* h2) -> ContactManifold; ///< @brief Checks contact for circle-circle
@@ -123,10 +127,6 @@ private:
     void CorrectPenetrations(std::vector<ContactManifold> contacts);
 
     static auto GenerateBoxContacts(HitboxTransform<BoxHitbox> b1, HitboxTransform<BoxHitbox> b2, const DistanceQuery& query) -> std::vector<BoxContact>;
-
-    static DistanceQuery QueryDistance(HitboxTransform<BoxHitbox> box, HitboxTransform<CircleHitbox> circ);
-    static DistanceQuery QueryDistance(HitboxTransform<BoxHitbox> h1, HitboxTransform<BoxHitbox> h2);
-    static DistanceQuery QueryDistance(HitboxTransform<CircleHitbox> c1, HitboxTransform<CircleHitbox> c2);
 
     // SWEEPS
     void SweepFutureContacts(double& currentMinToi, std::vector<SweepManifold>& blockingHits, std::vector<SweepManifold>& overlapsCandidates, const std::vector<ContactManifold>& currentContacts);

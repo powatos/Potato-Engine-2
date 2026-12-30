@@ -99,30 +99,22 @@ void OutputManager::DrawLevel() {
 
         const Vector2 actorPos = actor->hitbox->Position;
         const Vector2 actorSize = actor->hitbox->Size;
-        // const float rot = actor->GetTexture().GetRotation();
 
-        if (!GameplayHelper::IsActorOverlapping(actor, camera)) { continue; }
+        // if (!GameplayHelper::IsActorOverlapping(actor, camera)) { continue; }
 
         // position offset relative to camera AND screen AND scaled to resolution
         const Vector2 ScaleFactor = Vector2( screenResolution / camera->hitbox->Size );
         const Vector2 screenVector =  Vector2(
             (actorPos.x - camera->hitbox->Position.x),
             (camera->hitbox->Position.y - actorPos.y)
-        ) * ScaleFactor;
-
-        // const float sine = std::sin(rot * DEG_TO_RAD);
-        // const float cosine = std::cos(rot * DEG_TO_RAD);
-        //
-        // const Vector2 rotVec {
-        //     screenVector.x * cosine - screenVector.y * sine,
-        //     screenVector.x * sine + screenVector.y * cosine
-        // };
+        ) * ScaleFactor + screenResolution / 2;
+        const Vector2 renderSize = actorSize * ScaleFactor;
 
         SDL_FRect rect {
-            screenVector.x,
-            screenVector.y,
-            actorSize.x * ScaleFactor.x,
-            actorSize.y * ScaleFactor.y
+            screenVector.x - renderSize.x / 2,
+            screenVector.y - renderSize.y / 2,
+            renderSize.x,
+            renderSize.y
         };
 
         if (actor->IsUsingSimpleTexture()) {

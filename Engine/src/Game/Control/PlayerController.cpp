@@ -40,19 +40,18 @@ void PlayerController::Tick(float dt) {
     
     if (CameraFollowsPlayer) { /// Camera follow logic
         if (ActivePlayer == nullptr) { return; }
-        World* world = GameInstance::Get()->GetWorld();
         const Vector2 playerPos = ActivePlayer->hitbox->Position;
-        const Vector2 cameraSize = ActiveCamera->hitbox->Size;
+        // const Vector2 cameraSize = ActiveCamera->hitbox->Size;
+        //
+        // Vector2 newCamPos;
+        //
+        // newCamPos.x = playerPos.x - cameraSize.x / 2;
+        // newCamPos.y = playerPos.y + cameraSize.y / 2;
+        //
+        // // newCamPos.x = std::clamp(newCamPos.x, 0.f, world->Settings.Size.x - ActiveCamera->hitbox->GetSize().x);
+        // // newCamPos.y = std::clamp(newCamPos.y, ActiveCamera->hitbox->GetSize().y, world->Settings.Size.y);
 
-        Vector2 newCamPos;
-
-        newCamPos.x = playerPos.x - cameraSize.x / 2;
-        newCamPos.y = playerPos.y + cameraSize.y / 2;
-
-        // newCamPos.x = std::clamp(newCamPos.x, 0.f, world->Settings.Size.x - ActiveCamera->hitbox->GetSize().x);
-        // newCamPos.y = std::clamp(newCamPos.y, ActiveCamera->hitbox->GetSize().y, world->Settings.Size.y);
-
-        ActiveCamera->hitbox->Position = newCamPos + CameraOffset;
+        ActiveCamera->hitbox->Position = ActivePlayer->hitbox->Position;
     }
     
     ActivePlayer->hitbox->AddForce(playerMoveVec * TargetMovementVelocity);

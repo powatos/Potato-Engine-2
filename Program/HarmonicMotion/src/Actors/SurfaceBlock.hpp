@@ -9,5 +9,5 @@ public:
     SurfaceBlock();
 
     void SetCornerPosition(const Vector2& pos);
-    void ResizeToCorner(const Vector2& pos);
+    void ResizeToCorner(const Vector2& cornerPos);
 };

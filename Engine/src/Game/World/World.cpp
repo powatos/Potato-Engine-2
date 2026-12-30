@@ -40,18 +40,6 @@ void World::CreateDefaultWalls() {
         (*wall)->simpleColorFill = true;
     }
 
-    // wallB = SpawnActor<Block>();
-    // wallB->simpleColor = Color::BLACK();
-    //
-    // wallL = SpawnActor<Block>();
-    // wallL->simpleColor = Color::BLACK();
-    //
-    // wallR = SpawnActor<Block>();
-    // wallR->simpleColor = Color::BLACK();
-    //
-    // wallU = SpawnActor<Block>();
-    // wallU->simpleColor = Color::BLACK();
-
     ResizeWalls();
 }
 
@@ -63,18 +51,18 @@ void World::ResizeWalls() {
      * |   |
      * -----
      */
-    const int wallWidth = Settings.defaultWallThickness;
+    const float wallWidth = Settings.defaultWallThickness;
 
-    wallB->hitbox->Position = Vector2(-wallWidth, 0);
+    wallB->hitbox->Position = Vector2(Settings.Size.x/2, -wallWidth/2);
     wallB->hitbox->Size = Vector2(Settings.Size.x + 2*wallWidth, wallWidth);
 
-    wallL->hitbox->Position = Vector2(-wallWidth, Settings.Size.y);
+    wallL->hitbox->Position = Vector2(-wallWidth/2, Settings.Size.y / 2);
     wallL->hitbox->Size = Vector2(wallWidth, Settings.Size.y);
 
-    wallR->hitbox->Position = Vector2(Settings.Size.x, Settings.Size.y);
+    wallR->hitbox->Position = Vector2(Settings.Size.x + wallWidth/2, Settings.Size.y / 2);
     wallR->hitbox->Size = Vector2(wallWidth, Settings.Size.y);
 
-    wallU->hitbox->Position = Vector2(-wallWidth, Settings.Size.y + wallWidth);
+    wallU->hitbox->Position = Vector2(Settings.Size.y + wallWidth/2, Settings.Size.y / 2);
     wallU->hitbox->Size = Vector2(Settings.Size.x + 2*wallWidth, wallWidth);
 
 }

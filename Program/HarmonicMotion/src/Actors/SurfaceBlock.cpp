@@ -18,25 +18,17 @@ SurfaceBlock::SurfaceBlock() {
 }
 
 void SurfaceBlock::SetCornerPosition(const Vector2& pos) {
-    hitbox->Position = pos;
+    hitbox->Position = pos + hitbox->Size * Vector2(0.5f, -0.5f);
 }
 
-void SurfaceBlock::ResizeToCorner(const Vector2& pos) {
-    const Vector2& hPos = hitbox->Position;
+void SurfaceBlock::ResizeToCorner(const Vector2& cornerPos) {
+    const Vector2& pos = hitbox->Position;
+    const Vector2 tlPos = pos + hitbox->Size * Vector2(-0.5f, 0.5f);
 
-    Vector2 newSize;
+    Vector2 newSize = (cornerPos - tlPos) * Vector2(1.f, -1.f);
 
-    if (pos.x <= hPos.x) {
-        newSize.x = 0;
-    } else {
-        newSize.x = pos.x - hPos.x;
-    }
+    hitbox->Size.x = std::max(newSize.x, 0.f);
+    hitbox->Size.y = std::max(newSize.y, 0.f);
 
-    if (pos.y >= hPos.y) {
-        newSize.y = 0;
-    } else {
-        newSize.y = hPos.y - pos.y;
-    }
-
-    hitbox->Size = newSize;
+    hitbox->Position = tlPos + hitbox->Size * Vector2(0.5f, -0.5f);
 }
