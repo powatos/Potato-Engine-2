@@ -47,13 +47,13 @@ int main()
 
     world->Settings.enableDefaultWalls = true;
 
-
     auto b = world->SpawnActor<Block>(Vector2(25,15));
     b->hitbox->Size = {10,15};
     b->SetVisibility(true);
     b->SetZIndex(2);
     b->hitbox->SimulateGravity = true;
-    b->hitbox->Size = {0,15};
+    b->hitbox->Mass = 12.f;
+    b->hitbox->Movability = HitboxMovability::Static;
 
     /// PLAYER SETUP
     PlayerController* playerController = instance->GetPlayerController();

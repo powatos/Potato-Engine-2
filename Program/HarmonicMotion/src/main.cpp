@@ -15,6 +15,7 @@
 
 #include <memory>
 
+#include "HarmonicGm.hpp"
 #include "Core/IWindowController.hpp"
 #include "UI/KeybindsDisplay.hpp"
 #include "UI/SelectionInfo.hpp"
@@ -61,6 +62,12 @@ int main()
     auto* infoDisplay = uim->AddUI<SelectionInfo>("SelectionInfo");
 
     /// DEBUG
+    auto* inputController = PotatoEngine::Get().GetInputController();
+    inputController->RegisterInputBinding(
+        InputBinding(Keycode::Space, InputType::Impulse, "rotate", []() {
+            dynamic_cast<HarmonicGM*>(GameInstance::Get()->GetGamemode())->GetSelectedActor()->hitbox->Rotation += 15.f;
+        })
+    );
 
     /// PLAY
     engine.BeginPlay();

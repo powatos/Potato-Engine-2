@@ -59,18 +59,18 @@ void SelectionInfo::TickPostUpdate(float dt) {
 
     auto f = [this](const std::string& name, const auto& text) -> void {
         using T = std::remove_cvref_t<decltype(text)>;
-        static std::unordered_map<T, std::string> cache;
+        static std::unordered_map<TextElement*, T> cache;
 
-        auto it = cache.find(text);
+        auto& elem = textMap[name];
+        const auto it = cache.find(elem);
 
-        if (it == cache.end()) {
-            // todo: test cache with profiler and see how to optimize this into a cref or ref
-            auto val = name + ": " + std::format("{}",text);
-            cache[text] = val;
-            textMap[name]->SetText(val);
-        } else {
-            textMap[name]->SetText(it->second);
+        if (it != cache.end() && it->second == text) {
+            return;
         }
+
+        auto val = name + ": " + std::format("{}",text);
+        elem->SetText(val);
+        cache.insert_or_assign(elem, text);
     };
 
     ToggleTextVisibility(true);

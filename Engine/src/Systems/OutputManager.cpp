@@ -110,8 +110,8 @@ void OutputManager::DrawLevel() {
             (camera->hitbox->Position.y - actorPos.y)
         ) * ScaleFactor;
 
-        // const float sine = std::sin(rot * PI/180.0);
-        // const float cosine = std::cos(rot * PI/180.0);
+        // const float sine = std::sin(rot * DEG_TO_RAD);
+        // const float cosine = std::cos(rot * DEG_TO_RAD);
         //
         // const Vector2 rotVec {
         //     screenVector.x * cosine - screenVector.y * sine,
@@ -230,8 +230,8 @@ void OutputManager::DrawDebugObjects() {
 
             for (size_t i{}; i < resolution; ++i) {
                 points.emplace_back(
-                    screenVector.x + (c->radius * std::cos(PI/180.f * angleStep * static_cast<float>(i))),
-                    screenVector.y - (c->radius * std::sin(PI/180.f * angleStep * static_cast<float>(i)))
+                    screenVector.x + (c->radius * std::cos(DEG_TO_RAD * angleStep * static_cast<float>(i))),
+                    screenVector.y - (c->radius * std::sin(DEG_TO_RAD * angleStep * static_cast<float>(i)))
                 );
             }
 

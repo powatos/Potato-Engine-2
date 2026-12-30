@@ -17,7 +17,7 @@
 
 PlayerController::PlayerController() {
     TargetMovementVelocity = 1000.f;
-    JumpForce = 20.f;
+    JumpForce = 50.f;
 
     CameraFollowsPlayer = true;
 }

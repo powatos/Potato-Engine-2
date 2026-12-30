@@ -22,6 +22,7 @@ PlatformPlayer::PlatformPlayer() : downraycast(Raycast()) {
     SetTexture(tex);
 
     hitbox->Size = Vector2(5, 10);
+    hitbox->Mass = 11.f;
 
     SetZIndex(5);
 }

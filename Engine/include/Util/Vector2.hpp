@@ -5,7 +5,9 @@
 #include <format>
 #include <string>
 
-static constexpr double PI = 3.14159265358979323846;
+inline constexpr double PI = 3.14159265358979323846;
+inline constexpr double DEG_TO_RAD = PI / 180.0;
+inline constexpr double RAD_TO_DEG = 180.0 / PI;
 
 /**
  * @brief Standard 2-dimensional vector
@@ -165,15 +167,17 @@ struct Vector2
     }
 
     /**
-     * @brief a rotated vector @param rotation rotation in degrees
+     * @brief a CW rotated vector @param rotation rotation in degrees
      */
-    inline Vector2 Rotate(float rotation) const {
-        const float sine = std::sin(rotation * PI/180);
-        const float cosine = std::cos(rotation * PI/180);
+    inline Vector2 Rotate(float degrees) const {
+        const auto& rad = degrees * DEG_TO_RAD;
+
+        const auto& sine = std::sin(rad);
+        const auto& cosine = std::cos(rad);
 
         return {
-            x * cosine - y * sine,
-            x * sine + y * cosine
+            static_cast<float>(x * cosine + y * sine),
+            static_cast<float>(x * -sine + y * cosine)
         };
     }
 
@@ -188,7 +192,7 @@ struct Vector2
      * @brief the angle of the vector from standard position in degrees
      */
     inline float Angle() const {
-        return 180/PI * std::atan2(y, x);
+        return RAD_TO_DEG * std::atan2(y, x);
     }
 
     /**
