@@ -6,11 +6,14 @@
 #include "Core/EngineSubsystem.hpp"
 #include "Core/IWindowController.hpp"
 #include "Core/Tickable.hpp"
+#include "Game/Actor.hpp"
 #include "UI/UIRenderer.hpp"
 
 #include "UI/UIManager.hpp"
 
 //TODO: globalize 1 unit (Vector(1,0) is 10 cm)) and change world gravity accordingly to be realistic
+
+class Camera;
 
 class OutputManager : public EngineSubsystem<OutputManager>, public IWindowController, public Tickable, public Internal::UIRenderer
 {
@@ -44,6 +47,9 @@ private:
     bool bootstrapScreenEnabled;
 
     void DrawLevel();
+    void DrawBoxHitbox(const Actor* actor, const Camera* camera, const Vector2& ScaleFactor);
+    void DrawCircleHitbox(const Actor* actor, const Camera* camera, const Vector2& ScaleFactor);
+
     void DrawDebugObjects();
     void DrawHUD();
     void Recurse_DrawUI(const UIHierarchy* ui, Vector2 parentAbsPos, Vector2 parentAbsSize);

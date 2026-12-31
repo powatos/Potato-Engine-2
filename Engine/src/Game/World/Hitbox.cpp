@@ -17,6 +17,8 @@ Hitbox::Hitbox() {
     Movability = HitboxMovability::Movable;
     CollisionResponse = CollisionType::Block;
 
+    showCollisionDebug = false;
+
     friction_kinetic = 0.f;
     friction_static = 0.f;
 

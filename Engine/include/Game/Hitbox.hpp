@@ -59,6 +59,8 @@ struct Hitbox
     HitboxMovability Movability;
     CollisionType CollisionResponse;
 
+    bool showCollisionDebug;
+    
     void Internal_FireHit(const HitResult& hit);
 
     virtual Hitbox* clone() const = 0;

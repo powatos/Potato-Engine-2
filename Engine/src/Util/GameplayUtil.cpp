@@ -2,6 +2,7 @@
 
 #include "Util/GameplayUtil.hpp"
 
+#include <cmath>
 #include <random>
 
 namespace {
@@ -101,4 +102,9 @@ float GameplayUtil::PerlinNoise(const Vector2& input, float frequency, uint32_t 
     const float raw = Perlin::Noise(scaledInput, seed);
 
     return Perlin::Remap01(raw);
+}
+
+float GameplayUtil::NormalizeRotation(const float& degrees) {
+    const auto& deg = std::fmod(degrees, 360.0f);
+    return deg < 0.f ? deg + 360.0f : deg;
 }

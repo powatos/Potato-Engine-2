@@ -22,13 +22,14 @@ public:
      */
     static Vector2 GetAbsoluteScreenVectorPos(const UIVector& UIVecPos);
     /**
-     * @brief Converts world position to screen position
+     * @brief Converts world position to screen position relative to a camera
      * @details World origin is game-relative (0,0). Screen origin is in the top left corner
      * of the terminal window. Use this function to convert world coordinates to screen-relative
      * @param worldPos position to convert
+     * @param scaleFactor optional scale factor; computed inline if left empty or (0,0)
      * @returns converted screen position as vector
      */
-    static Vector2 VecToScreenVec(const Vector2& worldPos);
+    static Vector2 VecToScreenVec(const Vector2& worldPos, const Camera* camera, const Vector2& scaleFactor = Vector2{});
     /**
      * @brief Casts a screen position, getting the world position at that pixel
      * @param screenPos Screen coordinates to cast from

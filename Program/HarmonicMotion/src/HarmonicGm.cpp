@@ -155,6 +155,7 @@ void HarmonicGM::Tick(float dt) {
 
     if (isOverlayActive) {
         overlay->hitbox->Position = overlayTarget->hitbox->Position;
+        overlay->hitbox->Rotation = overlayTarget->hitbox->Rotation;
     }
 
     switch (programState) {

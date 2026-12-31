@@ -14,9 +14,56 @@
 #include "UI/ProgressBarElement.hpp"
 #include "UI/TextElement.hpp"
 #include "Util/GameplayHelper.hpp"
+#include "Util/GameplayUtil.hpp"
 
 #define sdl_ren SDL_Renderer* renderer = static_cast<SDL_Renderer*>(Renderer);
 #define sdl_win SDL_Window* window = static_cast<SDL_Window*>(MainWindow);
+
+namespace {
+    // note: if index order changes, ensure vertex order in GetPoints and GetVerticies is consistent
+    constexpr int indices[6] = {
+        0, 1, 3,
+        1, 2, 3
+    };
+
+    std::array<SDL_FPoint, 5> GetPoints(const Hitbox* hitbox, float rot, auto transform) {
+        const Vector2& pos = hitbox->Position;
+        const Vector2& size = hitbox->Size;
+
+        const auto sine = std::sin(rot * DEG_TO_RAD);
+        const auto cosine = std::cos(rot * DEG_TO_RAD);
+
+        const auto tl = transform((size * Vector2(-0.5f, 0.5f)).Rotate(rot, sine, cosine) + pos);
+        const auto tr = transform((size * Vector2(0.5f, 0.5f)).Rotate(rot, sine, cosine) + pos);
+        const auto br = transform((size * Vector2(0.5f, -0.5f)).Rotate(rot, sine, cosine) + pos);
+        const auto bl = transform((size * Vector2(-0.5f, -0.5f)).Rotate(rot, sine, cosine) + pos);
+
+        return {
+            {
+                {tl.x, tl.y},
+                {tr.x, tr.y},
+                {br.x, br.y},
+                {bl.x, bl.y},
+                {tl.x, tl.y}
+            }
+        };
+    }
+
+    std::array<SDL_Vertex, 4> GetVertices(const Hitbox* hitbox, const SDL_FColor& col, float rot, auto transform) {
+
+        const auto points = GetPoints(hitbox, rot, transform);
+
+        return {
+            {
+                // render pos, fcolor, uv pos (for texture)
+                {points[0], col, {0, 0}},
+                {points[1], col, {1, 0}},
+                {points[2], col, {1, 1}},
+                {points[3], col, {0, 1}}
+            }
+        };
+    }
+}
 
 OutputManager::OutputManager() {
     LOG(LogType::VITAL, "OutputManager constructed");
@@ -74,6 +121,7 @@ void OutputManager::DrawLevel() {
 
     SDL_SetRenderDrawColor(renderer, backgroundColor.R, backgroundColor.G, backgroundColor.B, backgroundColor.A);
 
+    // todo: decide what to do for window/rendering context separation
     { // toggle comment this whole block for bars
         SDL_RenderClear(renderer);
         // SDL_FRect sky {0,0,screenResolution.x, screenResolution.y};
@@ -86,80 +134,170 @@ void OutputManager::DrawLevel() {
 
     const Camera* camera = Instance->GetPlayerController()->GetCamera();
 
-    const float aspectRatio = screenResolution.x / screenResolution.y;
-    const float cameraRenderHeight = camera->GetViewHeight() / camera->GetZoom();
-    
+    // const float aspectRatio = screenResolution.x / screenResolution.y;
+    // const float cameraRenderHeight = camera->GetViewHeight() / camera->GetZoom();
+    const Vector2 ScaleFactor = Vector2( screenResolution / camera->hitbox->Size );
+
     for ( Actor* actor : renderActors ) {
         if (actor == nullptr) {
             LOG(LogType::WARNING, "nullptr actor found in actor pool while drawing - skipped actor");
             continue;
         }
 
-        if (!actor->isVisible()) { continue; }
+        const bool showActor = actor->isVisible();
+        const bool showDebug = actor->hitbox->showCollisionDebug;
 
-        const Vector2 actorPos = actor->hitbox->Position;
-        const Vector2 actorSize = actor->hitbox->Size;
+        if (!showActor && !showDebug) { continue; }
 
         // if (!GameplayHelper::IsActorOverlapping(actor, camera)) { continue; }
 
-        // position offset relative to camera AND screen AND scaled to resolution
-        const Vector2 ScaleFactor = Vector2( screenResolution / camera->hitbox->Size );
-        const Vector2 screenVector =  Vector2(
-            (actorPos.x - camera->hitbox->Position.x),
-            (camera->hitbox->Position.y - actorPos.y)
-        ) * ScaleFactor + screenResolution / 2;
-        const Vector2 renderSize = actorSize * ScaleFactor;
-
-        SDL_FRect rect {
-            screenVector.x - renderSize.x / 2,
-            screenVector.y - renderSize.y / 2,
-            renderSize.x,
-            renderSize.y
-        };
-
-        if (actor->IsUsingSimpleTexture()) {
-
-
-            const Color col = actor->simpleColor;
-
-            SDL_SetRenderDrawColor(renderer, col.R, col.G, col.B, col.A);
-
-            if (actor->simpleColorFill) {
-                SDL_RenderFillRect(
-                    renderer,
-                    &rect
-                );
-            } else {
-                SDL_RenderRect(
-                    renderer,
-                    &rect
-                );
-            }
+        // todo: better control flow for debug hitboxes and global hitboxes boolean
+        if (actor->hitbox->GetShape() == HitboxShape::Box) {
+            DrawBoxHitbox(actor, camera, ScaleFactor);
         } else {
-            Texture* actor_tex = actor->GetTexture();
-            if (actor_tex == nullptr) {
-                continue;
-            }
-
-            SDL_Texture* tex = static_cast<SDL_Texture*>(actor_tex->Internal_GetTexture());
-            // SDL_SetTextureScaleMode(tex, SDL_SCALEMODE_PIXELART);
-
-            const bool doAlpha = actor->GetTransparency() != 1.f;
-
-            if (doAlpha) {
-                SDL_SetTextureBlendMode(tex, SDL_BLENDMODE_BLEND);
-                SDL_SetTextureAlphaMod(tex, static_cast<Uint8>(255 * actor->GetTransparency()));
-            }
-
-            SDL_RenderTexture(renderer, tex, nullptr, &rect);
-
-            if (doAlpha) {
-                SDL_SetTextureAlphaMod(tex, 255);
-            }
-
+            // todo: impl
+            DrawCircleHitbox(actor, camera, ScaleFactor);
         }
 
-    }
+    } // actor loop
+}
+
+void OutputManager::DrawBoxHitbox(const Actor* actor, const Camera* camera, const Vector2& ScaleFactor) {
+    sdl_ren
+
+    const bool showDebug = actor->hitbox->showCollisionDebug;
+
+    const Vector2 actorPos = actor->hitbox->Position;
+    const Vector2 actorSize = actor->hitbox->Size;
+
+    const Vector2 actorRenderSize = actorSize * ScaleFactor;
+        const auto trans = [&camera, &ScaleFactor](const Vector2& pos) -> Vector2 { return GameplayHelper::VecToScreenVec(pos, camera, ScaleFactor); };
+
+        const auto& rot = GameplayUtil::NormalizeRotation(actor->hitbox->Rotation);
+
+        Vector2 tlScreenVector;
+        SDL_FRect rect;
+
+        if (rot == 0.f) {
+            tlScreenVector = trans(actorPos - actorSize * Vector2(0.5f, -0.5f));
+            rect = {
+                .x = tlScreenVector.x,
+                .y = tlScreenVector.y,
+                .w = actorRenderSize.x,
+                .h = actorRenderSize.y
+            };
+        }
+
+        bool simpleTex = actor->IsUsingSimpleTexture();
+        const Color simpleCol = actor->simpleColor;
+
+        std::array<SDL_Vertex, 4> verts{};
+        if (rot != 0.f) {
+            SDL_FColor col;
+
+            if (simpleTex) {
+                col = {
+                    .r = static_cast<float>(simpleCol.R) / 255.f,
+                    .g = static_cast<float>(simpleCol.G) / 255.f,
+                    .b = static_cast<float>(simpleCol.B) / 255.f,
+                    .a = static_cast<float>(simpleCol.A) / 255.f
+                };
+            } else {
+                col = {1.f, 1.f, 1.f, actor->GetTransparency()};
+            }
+
+            verts = GetVertices(actor->hitbox, col, rot, trans);
+        }
+
+        if (simpleTex) {
+
+            if (rot != 0.f) {
+                // simple texture and rotated
+                if (actor->simpleColorFill) {
+                    // simple texture and rotated and fill
+
+                    SDL_RenderGeometry(
+                        renderer,
+                        nullptr, // no texture
+                        verts.data(),
+                        4,
+                        indices,
+                        6
+                    );
+                } else {
+                    // simple texture and rotated and border only
+                    SDL_RenderLines(renderer, GetPoints(actor->hitbox, rot, trans).data(), 5);
+                }
+
+            } else {
+                // simple texture and non-rotated
+                SDL_SetRenderDrawColor(renderer, simpleCol.R, simpleCol.G, simpleCol.B, simpleCol.A);
+
+                if (actor->simpleColorFill) {
+                    SDL_RenderFillRect(
+                        renderer,
+                        &rect
+                    );
+                } else {
+                    SDL_RenderRect(
+                        renderer,
+                        &rect
+                    );
+                }
+            }
+        } else {
+            // complex texture
+            Texture* actor_tex = actor->GetTexture();
+            if (actor_tex == nullptr) {
+                LOG(LogType::WARNING, "Invalid texture found while rendering actor: {}", actor_tex->path.string());
+                return;
+            }
+
+            auto* tex = static_cast<SDL_Texture*>(actor_tex->Internal_GetTexture());
+
+            if (rot != 0.f) {
+                // complex texture and rotated
+
+                SDL_RenderGeometry(
+                    renderer,
+                    tex,
+                    verts.data(),
+                    4,
+                    indices,
+                    6
+                );
+            } else {
+                // complex texture and non-rotated
+                const bool doAlpha = actor->GetTransparency() != 1.f;
+
+                if (doAlpha) {
+                    SDL_SetTextureBlendMode(tex, SDL_BLENDMODE_BLEND);
+                    SDL_SetTextureAlphaMod(tex, static_cast<Uint8>(255 * actor->GetTransparency()));
+                }
+
+                SDL_RenderTexture(renderer, tex, nullptr, &rect);
+
+                if (doAlpha) {
+                    SDL_SetTextureAlphaMod(tex, 255);
+                }
+
+            }
+        }
+
+        if (showDebug) {
+            SDL_SetRenderDrawColor(renderer, 255, 0, 0, 255);
+
+            if (rot != 0.f) {
+                SDL_RenderLines(renderer, GetPoints(actor->hitbox, rot, trans).data(), 5);
+            } else {
+                SDL_RenderRect(renderer, &rect);
+            }
+        }
+
+
+}
+
+void OutputManager::DrawCircleHitbox(const Actor* actor, const Camera* camera, const Vector2& ScaleFactor) {
 
 }
 

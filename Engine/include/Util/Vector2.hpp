@@ -169,11 +169,11 @@ struct Vector2
     /**
      * @brief a CW rotated vector @param rotation rotation in degrees
      */
-    inline Vector2 Rotate(float degrees) const {
+    inline Vector2 Rotate(float degrees, const double& helperSine = 2.f, const double& helperCosine = 2.f) const {
         const auto& rad = degrees * DEG_TO_RAD;
 
-        const auto& sine = std::sin(rad);
-        const auto& cosine = std::cos(rad);
+        const auto& sine = helperSine > 1.f ? std::sin(rad) : helperSine;
+        const auto& cosine = helperCosine > 1.f ? std::cos(rad) : helperCosine;
 
         return {
             static_cast<float>(x * cosine + y * sine),

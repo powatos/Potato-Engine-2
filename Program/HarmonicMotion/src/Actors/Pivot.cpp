@@ -16,7 +16,7 @@ Pivot::Pivot() {
     SetTexture(circleTex);
     SetUsingSimpleTexture(false);
 
-    hitbox->Size = Vector2(4,4);
+    hitbox->Size = Vector2(4,10);
     SetVisibility(true);
 
     enabled = false;

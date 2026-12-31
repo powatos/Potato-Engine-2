@@ -45,4 +45,10 @@ public:
      */
     static float PerlinNoise(const Vector2& input, float frequency = 1.f, uint32_t seed = 0);
 
+    /**
+     * @brief Returns a normalized rotation in degrees between [0, 360)
+     * @param degrees degree rotation to normalize
+     */
+    static float NormalizeRotation(const float& degrees);
+
 };

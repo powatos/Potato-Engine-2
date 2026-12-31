@@ -34,13 +34,26 @@ Vector2 GameplayHelper::CastScreenToWorldVec(const UIVector& screenPos, const Ca
     return CastScreenToWorldVec(GetAbsoluteScreenVectorPos(screenPos), camera);
 }
 
-Vector2 GameplayHelper::VecToScreenVec(const Vector2& worldPos) {
+Vector2 GameplayHelper::VecToScreenVec(const Vector2& worldPos, const Camera* camera, const Vector2& hintScaleFactor) {
+    // todo: unit test
 
-    return Vector2{
-        worldPos.x,
-        PotatoEngine::GetWindowController()->GetScreenResolution().y - worldPos.y
-    };
+    // return Vector2{
+    //     worldPos.x,
+    //     PotatoEngine::GetWindowController()->GetScreenResolution().y - worldPos.y
+    // };
 
+    // Note: adapted from OutputManager
+
+    const auto& screenResolution = PotatoEngine::GetWindowController()->GetScreenResolution();
+
+    const Vector2 ScaleFactor = hintScaleFactor != Vector2{} ? hintScaleFactor : Vector2( screenResolution / camera->hitbox->Size );
+
+    const Vector2 screenVector =  Vector2(
+        (worldPos.x - camera->hitbox->Position.x),
+        (camera->hitbox->Position.y - worldPos.y)
+    ) * ScaleFactor + (screenResolution) / 2;
+
+    return screenVector;
 }
 
 std::vector<Actor*> GameplayHelper::GetOverlappingActors(const Actor* actor, bool ignoreNoncolliding) {

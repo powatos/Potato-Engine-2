@@ -5,5 +5,6 @@
 
 class BlockMass : public Actor
 {
-
+public:
+    BlockMass();
 };

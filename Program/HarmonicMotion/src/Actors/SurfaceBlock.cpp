@@ -5,6 +5,8 @@
 SurfaceBlock::SurfaceBlock() {
     SetHitboxType<BoxHitbox>();
 
+    hitbox->showCollisionDebug = true;
+
     SetUsingSimpleTexture(true);
     simpleColorFill = true;
     simpleColor = Color::BLACK();
